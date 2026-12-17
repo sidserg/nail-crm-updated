@@ -49,49 +49,72 @@ function CrmLayout({ children }: { children: React.ReactNode }) {
     nav('/login');
   };
 
+  const initials = settings.salon_name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
   return (
     <div className="h-screen studio-mesh flex overflow-hidden">
       {/* Rich Plum-Berry Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 sticky top-0 h-screen sidebar-gradient text-rose-50 flex-col p-4 border-r border-fuchsia-950/50">
-        <div className="px-2 pt-2 pb-5 border-b border-white/10">
-          <div className="font-display text-2xl font-bold leading-tight text-white">
-            {settings.salon_name}
+      <aside className="hidden lg:flex w-[248px] shrink-0 sticky top-0 h-screen sidebar-gradient text-rose-50 flex-col p-3.5 border-r border-black/20">
+        <div className="px-1.5 pt-1.5 pb-4 flex items-center gap-3 border-b border-white/10">
+          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 grid place-items-center shrink-0">
+            <span className="font-display text-sm font-bold tracking-wide text-white">{initials}</span>
           </div>
-          <div className="text-xs text-rose-200/70 mt-1">Кабинет мастера</div>
+          <div className="min-w-0">
+            <div className="font-display text-[19px] font-bold leading-tight text-white truncate">
+              {settings.salon_name}
+            </div>
+            <div className="text-[11px] text-rose-200/70 mt-0.5">Кабинет мастера</div>
+          </div>
         </div>
 
-        <nav className="flex-1 py-4 space-y-1">
+        <nav className="flex-1 py-3 space-y-0.5">
           {NAV.map(({ to, label, Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors whitespace-nowrap ${
                   isActive
-                    ? 'bg-gradient-to-r from-rose-500 to-fuchsia-600 text-white shadow-md'
-                    : 'text-rose-100/80 hover:text-white hover:bg-white/10'
+                    ? 'bg-white/[0.13] text-white'
+                    : 'text-rose-100/70 hover:text-white hover:bg-white/[0.07]'
                 }`
               }
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{label}</span>
+              {({ isActive }) => (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 top-1/2 -translate-y-1/2 w-[3px] rounded-full bg-gradient-to-b from-rose-300 to-fuchsia-400 transition-all ${
+                      isActive ? 'h-5 opacity-100' : 'h-0 opacity-0'
+                    }`}
+                  />
+                  <Icon className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-rose-200' : 'text-rose-200/70'}`} />
+                  <span>{label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        <div className="space-y-2 pt-3 border-t border-white/10">
+        <div className="space-y-1.5 pt-3 border-t border-white/10">
           <Link
             to="/book"
-            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-rose-50 transition-colors"
+            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-[12px] font-semibold text-rose-50 transition-colors"
           >
             <span>Онлайн-запись</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
           </Link>
           <button
             type="button"
             onClick={logout}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-200/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[12px] font-semibold text-rose-200/70 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Выйти</span>
@@ -102,21 +125,21 @@ function CrmLayout({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         {/* Compact Mobile Top Header */}
-        <header className="lg:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-rose-100 px-4 h-14 flex items-center justify-between gap-4">
-          <span className="font-display text-xl font-bold text-[#241322] truncate">
+        <header className="lg:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b hairline px-4 h-14 flex items-center justify-between gap-3">
+          <span className="font-display text-lg font-bold text-ink truncate">
             {settings.salon_name}
           </span>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Link
               to="/book"
-              className="text-xs font-semibold text-rose-700 px-2.5 py-1.5 rounded-lg bg-rose-50 whitespace-nowrap"
+              className="text-[11px] font-semibold text-[#9f1239] px-2.5 py-1.5 rounded-lg bg-rose-50 whitespace-nowrap"
             >
               Запись
             </Link>
             <button
               type="button"
               onClick={logout}
-              className="p-2 rounded-lg text-rose-900/70 hover:bg-rose-50 cursor-pointer"
+              className="p-2 rounded-lg text-ink-soft hover:bg-rose-50 cursor-pointer"
               aria-label="Выйти"
             >
               <LogOut className="w-4 h-4" />
@@ -124,26 +147,36 @@ function CrmLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10 overflow-y-auto">
+        <main className="flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-28 lg:pb-8 overflow-y-auto">
           {children}
         </main>
       </div>
 
       {/* Compact Mobile Bottom Nav */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-rose-100 px-1 py-1.5 flex items-center justify-around">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t hairline px-1.5 pt-1.5 pb-safe-nav flex items-center justify-around">
         {NAV.map(({ to, label, Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-semibold transition-colors ${
-                isActive ? 'text-rose-600 bg-rose-50' : 'text-rose-900/55'
+              `flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-semibold transition-colors ${
+                isActive ? 'text-rose-600' : 'text-ink-muted'
               }`
             }
           >
-            <Icon className="w-4 h-4" />
-            <span className="truncate max-w-[56px]">{label}</span>
+            {({ isActive }) => (
+              <>
+                <span
+                  className={`grid place-items-center w-8 h-6 rounded-lg transition-colors ${
+                    isActive ? 'bg-rose-50' : ''
+                  }`}
+                >
+                  <Icon className="w-[17px] h-[17px]" />
+                </span>
+                <span className="truncate max-w-[58px]">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

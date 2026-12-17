@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Copy, ExternalLink, Lock, Save } from 'lucide-react';
 import { api, copyText } from '../lib/api';
 import { useSettings } from '../context/SettingsContext';
-import { BTN_PRIMARY, BTN_SECONDARY, Field, INPUT_CLS, useToast } from '../components/UI';
+import { BTN_PRIMARY, BTN_SECONDARY, Field, INPUT_CLS, PageHeader, useToast } from '../components/UI';
 import { WEEKDAYS } from '../lib/utils';
 
 const TIMEZONES = [
@@ -19,6 +19,33 @@ const TIMEZONES = [
   { value: 'Asia/Almaty', label: 'Алматы (UTC+5)' },
   { value: 'UTC', label: 'UTC' },
 ];
+
+/** Список времени в 24-часовом формате — нативный input[type=time]
+ *  показывал AM/PM в зависимости от локали браузера. */
+const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
+  const h = Math.floor(i / 2);
+  const m = i % 2 === 0 ? '00' : '30';
+  return `${String(h).padStart(2, '0')}:${m}`;
+});
+
+function TimeSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const options = TIME_OPTIONS.includes(value) ? TIME_OPTIONS : [value, ...TIME_OPTIONS];
+  return (
+    <select className={`${INPUT_CLS} font-mono-num`} value={value} onChange={(e) => onChange(e.target.value)}>
+      {options.map((t) => (
+        <option key={t} value={t}>
+          {t}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 export default function SettingsPage() {
   const { settings, refresh } = useSettings();
@@ -75,17 +102,15 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-[#241322]">Настройки студии</h1>
-        <p className="text-xs text-rose-900/60 mt-0.5">
-          Ссылка для клиентов, расписание, часовой пояс и безопасность кабинета
-        </p>
-      </div>
+      <PageHeader
+        title="Настройки студии"
+        subtitle="Ссылка для клиентов, расписание, часовой пояс и безопасность кабинета"
+      />
 
       {/* Online Booking Link */}
-      <div className="rounded-3xl bg-gradient-to-br from-rose-50 via-white to-fuchsia-50 border border-rose-200/80 p-6 space-y-3">
-        <h2 className="text-base font-bold text-[#241322]">Ссылка для онлайн-записи клиентов</h2>
-        <p className="text-xs text-rose-950/70">
+      <div className="card p-5 sm:p-6 space-y-3 border-rose-200/80 bg-gradient-to-br from-rose-50/70 via-white to-fuchsia-50/50">
+        <h2 className="text-[15px] font-bold text-ink">Ссылка для онлайн-записи клиентов</h2>
+        <p className="text-xs text-ink-soft max-w-2xl">
           Клиенты видят только актуальные будущие свободные окна в вашем часовом поясе и не могут записаться на прошедшее время.
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -107,8 +132,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Salon & Schedule */}
-      <div className="rounded-3xl bg-white border border-rose-100 p-6 space-y-5">
-        <h2 className="text-base font-bold text-[#241322]">Студия и расписание</h2>
+      <div className="card p-5 sm:p-6 space-y-5">
+        <h2 className="text-[15px] font-bold text-ink">Студия и расписание</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Название студии">
@@ -129,20 +154,13 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <Field label="Начало дня">
-            <input
-              className={`${INPUT_CLS} font-mono-num`}
-              type="time"
+            <TimeSelect
               value={form.work_start}
-              onChange={(e) => setForm({ ...form, work_start: e.target.value })}
+              onChange={(v) => setForm({ ...form, work_start: v })}
             />
           </Field>
           <Field label="Конец дня">
-            <input
-              className={`${INPUT_CLS} font-mono-num`}
-              type="time"
-              value={form.work_end}
-              onChange={(e) => setForm({ ...form, work_end: e.target.value })}
-            />
+            <TimeSelect value={form.work_end} onChange={(v) => setForm({ ...form, work_end: v })} />
           </Field>
           <Field label="Шаг сетки">
             <select
@@ -172,7 +190,7 @@ export default function SettingsPage() {
           </Field>
         </div>
 
-        <Field label="Рабочие дни">
+        <Field label={`Рабочие дни · ${workDays.length} из 7`}>
           <div className="flex flex-wrap gap-2 pt-1">
             {WEEKDAYS.map((d, i) => {
               const active = workDays.includes(String(i));
@@ -181,10 +199,11 @@ export default function SettingsPage() {
                   key={d}
                   type="button"
                   onClick={() => toggleDay(i)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  aria-pressed={active}
+                  className={`w-11 h-10 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white border-transparent shadow-xs'
-                      : 'bg-white text-rose-950/60 border-rose-200 hover:bg-rose-50'
+                      ? 'brand-gradient text-white border-transparent shadow-[0_6px_14px_-8px_rgba(225,29,72,0.8)]'
+                      : 'bg-white text-ink-muted border-[#e9d3dd] hover:bg-rose-50 hover:text-ink'
                   }`}
                 >
                   {d}
@@ -224,10 +243,10 @@ export default function SettingsPage() {
       </div>
 
       {/* Password */}
-      <div className="rounded-3xl bg-white border border-rose-100 p-6 space-y-4">
+      <div className="card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Lock className="w-4 h-4 text-rose-600" />
-          <h2 className="text-base font-bold text-[#241322]">Безопасность</h2>
+          <h2 className="text-[15px] font-bold text-ink">Безопасность</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="Текущий пароль">

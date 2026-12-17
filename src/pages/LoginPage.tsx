@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Lock, User } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { api, setToken } from '../lib/api';
 import { BTN_PRIMARY, BTN_SECONDARY, Field, INPUT_CLS, useToast } from '../components/UI';
 import salonInterior from '../assets/images/salon_studio_interior_1795531098912.jpg';
@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [config, setConfig] = useState<{ salon_name: string; demo?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const nav = useNavigate();
   const toast = useToast();
 
@@ -43,7 +44,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen studio-mesh flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-3xl overflow-hidden bg-white border border-rose-100 shadow-[0_20px_60px_rgba(157,23,77,0.12)]">
+      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-3xl overflow-hidden bg-white border border-[#f0e2e8] shadow-[0_24px_70px_-30px_rgba(122,20,70,0.55)]">
         {/* Visual Editorial Left Column */}
         <div className="md:col-span-6 relative min-h-[220px] md:min-h-[500px] bg-gradient-to-br from-[#3d1638] to-[#be185d]">
           <img
@@ -52,7 +53,7 @@ export default function LoginPage() {
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover md:absolute md:inset-0"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#241322]/90 via-[#241322]/35 to-transparent flex flex-col justify-end p-7 text-white">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#20101d]/92 via-[#20101d]/40 to-transparent flex flex-col justify-end p-7 text-white">
             <div className="text-xs font-medium text-rose-200 mb-1">
               CRM-кабинет мастера
             </div>
@@ -79,15 +80,15 @@ export default function LoginPage() {
 
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-1 mb-5">
-              <h1 className="font-display text-3xl font-bold text-[#241322]">Вход в кабинет</h1>
-              <p className="text-xs text-rose-950/60">
+              <h1 className="font-display text-3xl font-bold text-ink">Вход в кабинет</h1>
+              <p className="text-xs text-ink-muted">
                 Введите логин и пароль мастера или администратора
               </p>
             </div>
 
             <Field label="Логин">
               <div className="relative">
-                <User className="w-4 h-4 text-rose-900/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-ink-muted/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   className={`${INPUT_CLS} pl-10`}
                   value={login}
@@ -101,15 +102,24 @@ export default function LoginPage() {
 
             <Field label="Пароль">
               <div className="relative">
-                <Lock className="w-4 h-4 text-rose-900/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-ink-muted/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  className={`${INPUT_CLS} pl-10`}
-                  type="password"
+                  className={`${INPUT_CLS} pl-10 pr-11`}
+                  type={showPw ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   placeholder="••••••"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-ink-muted/70 hover:text-ink hover:bg-rose-50 cursor-pointer"
+                  aria-label={showPw ? 'Скрыть пароль' : 'Показать пароль'}
+                  aria-pressed={showPw}
+                >
+                  {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </Field>
 
@@ -124,8 +134,9 @@ export default function LoginPage() {
 
           {config?.demo && (
             <div className="mt-6 pt-5 border-t border-rose-100 flex items-center justify-between gap-3">
-              <div className="text-xs text-rose-950/65">
-                Демо: <span className="font-mono-num font-semibold text-[#241322]">admin / admin123</span>
+              <div className="text-xs text-ink-muted">
+                Демо-доступ:{' '}
+                <span className="font-mono-num font-semibold text-ink">admin / admin123</span>
               </div>
               <button type="button" onClick={fillDemo} className={`${BTN_SECONDARY} !py-1.5 !px-3 text-xs`}>
                 Подставить

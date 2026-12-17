@@ -75,7 +75,10 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#241322]/45 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#241322]/45 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -83,15 +86,16 @@ export function Modal({
       <div
         className={`bg-white w-full ${
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
-        } rounded-t-2xl sm:rounded-2xl shadow-2xl border border-rose-100 max-h-[90vh] overflow-y-auto p-5 sm:p-6`}
+        } rounded-t-3xl sm:rounded-2xl shadow-[0_30px_80px_-40px_rgba(35,17,32,0.5)] border border-[#f0e2e8] max-h-[92vh] overflow-y-auto p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]`}
       >
-        <div className="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-rose-100">
-          <h3 className="text-lg font-bold text-[#241322]">{title}</h3>
+        <div className="sm:hidden w-10 h-1 rounded-full bg-rose-200 mx-auto -mt-1 mb-3" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-4 pb-4 mb-4 border-b hairline">
+          <h3 className="text-[17px] font-bold text-ink">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-900/60 hover:text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -114,7 +118,7 @@ export function PageLoading() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[260px] gap-3">
       <div className="w-8 h-8 rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin" />
-      <span className="text-xs font-medium text-rose-900/50">Загрузка данных…</span>
+      <span className="text-xs font-medium text-ink-muted">Загрузка данных…</span>
     </div>
   );
 }
@@ -127,8 +131,8 @@ export function Empty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-10 px-6 rounded-2xl bg-rose-50/50 border border-dashed border-rose-200">
-      <p className="text-sm text-rose-950/70 max-w-md">{children}</p>
+    <div className="flex flex-col items-center justify-center text-center py-10 px-6 rounded-2xl bg-rose-50/40 border border-dashed border-rose-200">
+      <p className="text-[13px] text-ink-soft max-w-md">{children}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -145,9 +149,9 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5 w-full">
-      <label className="text-xs font-semibold text-rose-950/70">{label}</label>
+      <label className="text-xs font-semibold text-ink-soft">{label}</label>
       {children}
-      {hint && <span className="text-xs text-rose-900/50">{hint}</span>}
+      {hint && <span className="text-xs text-ink-muted">{hint}</span>}
     </div>
   );
 }
@@ -161,27 +165,163 @@ export function StatusLabel({ status }: { status: string }) {
   };
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border whitespace-nowrap ${meta.bg} ${meta.text} ${meta.border}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${meta.bg} ${meta.text} ${meta.border}`}
     >
+      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
       {meta.label}
     </span>
   );
 }
 
 export const INPUT_CLS =
-  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-rose-200/80 text-sm text-[#241322] placeholder:text-rose-900/35 focus:outline-none focus:ring-2 focus:ring-rose-500/25 focus:border-rose-500 transition-colors';
+  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#e9d3dd] text-sm text-ink placeholder:text-ink-muted/70 hover:border-[#ddbfcd] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-colors';
 
 export const BTN_PRIMARY =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-fuchsia-600 hover:from-rose-700 hover:via-pink-700 hover:to-fuchsia-700 text-white text-sm font-semibold shadow-sm hover:shadow-md active:scale-[0.99] disabled:opacity-45 disabled:pointer-events-none transition-all whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl brand-gradient hover:brightness-[1.08] text-white text-sm font-semibold shadow-[0_6px_16px_-8px_rgba(225,29,72,0.7)] hover:shadow-[0_10px_22px_-10px_rgba(225,29,72,0.75)] active:scale-[0.99] disabled:opacity-45 disabled:pointer-events-none disabled:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer';
 
 export const BTN_SECONDARY =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200/80 text-sm font-semibold active:scale-[0.99] disabled:opacity-45 disabled:pointer-events-none transition-all whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-[#7a1533] border border-[#e9d3dd] hover:border-rose-300 text-sm font-semibold active:scale-[0.99] disabled:opacity-45 disabled:pointer-events-none transition-all whitespace-nowrap shrink-0 cursor-pointer';
 
 export const BTN_GHOST =
-  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-rose-900/70 hover:text-rose-950 hover:bg-rose-100/60 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-ink-soft hover:text-ink hover:bg-rose-100/60 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
 
 export const BTN_DANGER =
-  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-red-50 text-red-700 border border-red-200 hover:border-red-300 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+
+// ==================== Layout & Metric Primitives ====================
+
+/** Заголовок страницы: единая типографическая шкала на всех экранах */
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">{title}</h1>
+        {subtitle && <p className="text-xs sm:text-[13px] text-ink-muted mt-1 max-w-2xl">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+type StatTone = 'neutral' | 'brand' | 'success' | 'violet';
+
+const STAT_TONES: Record<StatTone, { chip: string; value: string; rule: string }> = {
+  neutral: { chip: 'bg-rose-50 text-[#9f1239]', value: 'text-ink', rule: 'bg-[#f3e4ea]' },
+  brand: { chip: 'bg-rose-50 text-rose-600', value: 'text-rose-700', rule: 'bg-rose-500' },
+  success: { chip: 'bg-emerald-50 text-emerald-600', value: 'text-emerald-700', rule: 'bg-emerald-500' },
+  violet: { chip: 'bg-fuchsia-50 text-fuchsia-600', value: 'text-fuchsia-700', rule: 'bg-fuchsia-500' },
+};
+
+/**
+ * Единая карточка метрики. Раньше на каждом экране были свои комбинации
+ * пастельных и залитых карточек — теперь один компонент и 4 тона.
+ */
+export function StatCard({
+  label,
+  value,
+  hint,
+  icon,
+  tone = 'neutral',
+  className = '',
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint?: React.ReactNode;
+  icon?: React.ReactNode;
+  tone?: StatTone;
+  className?: string;
+}) {
+  const t = STAT_TONES[tone];
+  return (
+    <div className={`card px-4 py-3.5 flex flex-col gap-1.5 relative overflow-hidden ${className}`}>
+      <span className={`absolute inset-x-0 top-0 h-[2px] ${t.rule} opacity-70`} aria-hidden="true" />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
+          {label}
+        </span>
+        {icon && (
+          <span className={`w-7 h-7 rounded-lg grid place-items-center shrink-0 ${t.chip}`}>{icon}</span>
+        )}
+      </div>
+      <div className={`font-mono-num text-xl sm:text-2xl font-bold leading-none ${t.value}`}>{value}</div>
+      {hint && <div className="text-[11px] text-ink-muted truncate">{hint}</div>}
+    </div>
+  );
+}
+
+/** Секция с заголовком внутри карточки — одинаковые отступы везде */
+export function SectionCard({
+  title,
+  aside,
+  children,
+  className = '',
+  bodyClassName = '',
+}: {
+  title?: React.ReactNode;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  bodyClassName?: string;
+}) {
+  return (
+    <section className={`card ${className}`}>
+      {(title || aside) && (
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b hairline">
+          {title && <h2 className="text-[15px] font-bold text-ink">{title}</h2>}
+          {aside}
+        </header>
+      )}
+      <div className={`px-5 sm:px-6 py-4 sm:py-5 ${bodyClassName}`}>{children}</div>
+    </section>
+  );
+}
+
+/** Сегментированный переключатель (периоды, фильтры) */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: Array<{ value: T; label: string }>;
+  value: T;
+  onChange: (v: T) => void;
+  ariaLabel?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-[#e9d3dd]"
+    >
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            role="tab"
+            aria-selected={active}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              active ? 'brand-gradient text-white shadow-sm' : 'text-ink-soft hover:bg-rose-50'
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // ==================== Skeleton Loaders ====================
 

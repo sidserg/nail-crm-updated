@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Copy, Plus, Trash2 } from 'lucide-react';
+import { Copy, Plus, TrendingUp, Trash2 } from 'lucide-react';
 import { api, copyText } from '../lib/api';
 import {
   BTN_DANGER,
@@ -8,8 +8,11 @@ import {
   Empty,
   Field,
   INPUT_CLS,
+  PageHeader,
+  Segmented,
   SkeletonChart,
   SkeletonList,
+  StatCard,
   useToast,
 } from '../components/UI';
 import { addDays, fmtPhone, money, ruDate, todayStr } from '../lib/utils';
@@ -59,47 +62,96 @@ function RevenueChart({ data }: { data: Array<{ date: string; revenue: number }>
   if (data.length === 0) return <Empty>Нет данных за выбранный период</Empty>;
 
   const maxRev = Math.max(...data.map((d) => d.revenue), 1);
+  // округляем верхнюю границу шкалы до «красивого» числа
+  const step = niceStep(maxRev);
+  const top = Math.ceil(maxRev / step) * step;
+  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
+  const maxIdx = data.reduce((best, d, i) => (d.revenue > data[best].revenue ? i : best), 0);
 
   return (
-    <div className="space-y-2 pt-2">
-      <div className="h-44 flex items-end gap-1 sm:gap-1.5 border-b border-rose-100 pb-1">
-        {data.map((d, i) => {
-          const pct = Math.max(d.revenue > 0 ? 6 : 2, Math.round((d.revenue / maxRev) * 100));
-          const isHovered = hoverIdx === i;
-          return (
-            <div
-              key={d.date}
-              onMouseEnter={() => setHoverIdx(i)}
-              onMouseLeave={() => setHoverIdx(null)}
-              className="flex-1 h-full flex flex-col justify-end items-center relative group cursor-pointer"
-              title={`${ruDate(d.date, { short: true })}: ${money(d.revenue)}`}
+    <div className="pt-2">
+      <div className="flex gap-3">
+        {/* Y-axis */}
+        <div className="relative w-12 sm:w-14 shrink-0 h-52" aria-hidden="true">
+          {ticks.map((t) => (
+            <span
+              key={t}
+              className="absolute right-0 -translate-y-1/2 font-mono-num text-[10px] text-ink-muted"
+              style={{ top: `${(1 - t / top) * 100}%` }}
             >
-              {isHovered && (
-                <div className="absolute -top-8 z-10 px-2 py-1 rounded-lg bg-[#2d122b] text-white text-[11px] font-mono-num whitespace-nowrap shadow-md">
-                  {ruDate(d.date, { short: true })}: {money(d.revenue)}
-                </div>
-              )}
+              {t >= 1000 ? `${Math.round(t / 1000)}к` : t}
+            </span>
+          ))}
+        </div>
+
+        {/* Plot */}
+        <div className="flex-1 min-w-0">
+          <div className="relative h-52">
+            {/* grid lines */}
+            {ticks.map((t) => (
               <div
-                style={{ height: `${pct}%` }}
-                className={`w-full max-w-[26px] rounded-t-lg transition-all ${
-                  d.revenue > 0
-                    ? 'bg-gradient-to-t from-rose-600 via-pink-500 to-amber-400 group-hover:brightness-110'
-                    : 'bg-rose-100/70'
-                }`}
+                key={t}
+                className={`absolute inset-x-0 border-t ${t === 0 ? 'border-[#e9d3dd]' : 'border-[#f6e9ef]'}`}
+                style={{ top: `${(1 - t / top) * 100}%` }}
+                aria-hidden="true"
               />
+            ))}
+
+            <div className="absolute inset-0 flex items-end gap-1 sm:gap-1.5">
+              {data.map((d, i) => {
+                const h = d.revenue > 0 ? Math.max(2, (d.revenue / top) * 100) : 0;
+                const isHovered = hoverIdx === i;
+                return (
+                  <div
+                    key={d.date}
+                    onMouseEnter={() => setHoverIdx(i)}
+                    onMouseLeave={() => setHoverIdx(null)}
+                    className="relative flex-1 h-full flex items-end justify-center"
+                  >
+                    {isHovered && (
+                      <div className="absolute bottom-full mb-1 z-20 px-2 py-1 rounded-lg bg-ink text-white text-[11px] font-mono-num whitespace-nowrap shadow-md pointer-events-none">
+                        {ruDate(d.date, { short: true })} · {money(d.revenue)}
+                      </div>
+                    )}
+                    <div
+                      style={{ height: `${h}%` }}
+                      className={`w-full max-w-[22px] rounded-t-[4px] transition-colors ${
+                        d.revenue > 0
+                          ? isHovered
+                            ? 'bg-rose-700'
+                            : i === maxIdx
+                              ? 'bg-rose-600'
+                              : 'bg-rose-400/85'
+                          : 'bg-rose-100/80'
+                      }`}
+                    />
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
-      <div className="flex items-center justify-between text-[11px] font-mono-num text-rose-900/55">
-        <span>{ruDate(data[0].date, { short: true })}</span>
-        {data.length > 2 && (
-          <span>{ruDate(data[Math.floor(data.length / 2)].date, { short: true })}</span>
-        )}
-        <span>{ruDate(data[data.length - 1].date, { short: true })}</span>
+          </div>
+
+          {/* X labels */}
+          <div className="flex items-center justify-between mt-2 font-mono-num text-[10px] text-ink-muted">
+            <span>{ruDate(data[0].date, { short: true })}</span>
+            {data.length > 2 && (
+              <span>{ruDate(data[Math.floor(data.length / 2)].date, { short: true })}</span>
+            )}
+            <span>{ruDate(data[data.length - 1].date, { short: true })}</span>
+          </div>
+        </div>
       </div>
     </div>
   );
+}
+
+/** Округление шага шкалы до 1/2/5 × 10^n */
+function niceStep(max: number): number {
+  const raw = max / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+  const norm = raw / mag;
+  const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  return mult * mag;
 }
 
 export default function AnalyticsPage() {
@@ -184,35 +236,22 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-[#241322]">Финансы и аналитика</h1>
-          <p className="text-xs text-rose-900/60 mt-0.5">
-            Выручка, популярные услуги, расходы и возврат постоянных клиентов
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white border border-rose-200">
-          {([
-            ['today', 'Сегодня'],
-            ['week', '7 дней'],
-            ['month', '30 дней'],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => applyPreset(key)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                period === key
-                  ? 'bg-gradient-to-r from-rose-600 to-fuchsia-600 text-white shadow-xs'
-                  : 'text-rose-950/70 hover:text-rose-950 hover:bg-rose-50'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageHeader
+        title="Финансы и аналитика"
+        subtitle="Выручка, популярные услуги, расходы и возврат постоянных клиентов"
+        actions={
+          <Segmented
+            ariaLabel="Период"
+            value={period}
+            onChange={(v) => applyPreset(v as 'today' | 'week' | 'month')}
+            options={[
+              { value: 'today', label: 'Сегодня' },
+              { value: 'week', label: '7 дней' },
+              { value: 'month', label: '30 дней' },
+            ]}
+          />
+        }
+      />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-md">
         <Field label="С">
@@ -244,41 +283,30 @@ export default function AnalyticsPage() {
       ) : (
         <div className="space-y-6">
           {/* KPI Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            <div className="rounded-2xl bg-gradient-to-br from-rose-600 to-pink-600 text-white p-4 shadow-sm">
-              <div className="text-xs font-medium text-rose-100">Выручка</div>
-              <div className="text-2xl font-bold font-mono-num mt-1">{money(data.revenue)}</div>
-            </div>
-            <div className="rounded-2xl bg-white border border-rose-100 p-4">
-              <div className="text-xs font-medium text-rose-900/60">Выполнено</div>
-              <div className="text-2xl font-bold font-mono-num text-[#241322] mt-1">
-                {data.completed_count}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/70 p-4">
-              <div className="text-xs font-medium text-amber-800/80">Средний чек</div>
-              <div className="text-2xl font-bold font-mono-num text-amber-900 mt-1">
-                {money(data.avg_check)}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-white border border-rose-100 p-4">
-              <div className="text-xs font-medium text-rose-900/60">Расходы</div>
-              <div className="text-2xl font-bold font-mono-num text-rose-700 mt-1">
-                {money(data.expenses)}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-4 shadow-sm col-span-2 sm:col-span-1">
-              <div className="text-xs font-medium text-emerald-50">Чистая прибыль</div>
-              <div className="text-2xl font-bold font-mono-num mt-1">{money(data.net_profit)}</div>
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+            <StatCard
+              label="Выручка"
+              value={money(data.revenue)}
+              icon={<TrendingUp className="w-4 h-4" />}
+              tone="brand"
+            />
+            <StatCard label="Выполнено" value={data.completed_count} hint="записей" tone="neutral" />
+            <StatCard label="Средний чек" value={money(data.avg_check)} tone="neutral" />
+            <StatCard label="Расходы" value={money(data.expenses)} tone="neutral" />
+            <StatCard
+              label="Чистая прибыль"
+              value={money(data.net_profit)}
+              tone="success"
+              className="col-span-2 sm:col-span-1"
+            />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Revenue Chart */}
-            <div className="lg:col-span-7 rounded-3xl bg-white border border-rose-100 p-6 space-y-4">
+            <div className="lg:col-span-7 card p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-base font-bold text-[#241322]">Выручка по дням</h2>
-                <span className="text-xs text-rose-900/55 font-mono-num">
+                <span className="text-xs text-ink-muted font-mono-num">
                   Отмены: {data.status_counts.cancelled} · Неявки: {data.status_counts.no_show}
                 </span>
               </div>
@@ -286,7 +314,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Top Services */}
-            <div className="lg:col-span-5 rounded-3xl bg-white border border-rose-100 p-6 space-y-4">
+            <div className="lg:col-span-5 card p-5 sm:p-6 space-y-4">
               <h2 className="text-base font-bold text-[#241322]">Популярные услуги</h2>
               {data.top_services.length === 0 ? (
                 <Empty>Пока нет выполненных записей за этот период</Empty>
@@ -294,15 +322,16 @@ export default function AnalyticsPage() {
                 <div className="space-y-3.5">
                   {data.top_services.map((s, i) => (
                     <div key={s.name} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#241322] truncate">
-                          {i + 1}. {s.name}
+                      <div className="flex items-center justify-between gap-2 text-[13px]">
+                        <span className="font-semibold text-ink truncate">
+                          <span className="font-mono-num text-ink-muted mr-1">{i + 1}.</span>
+                          {s.name}
                         </span>
-                        <span className="font-mono-num text-rose-900/70 shrink-0">
-                          <b>{s.count}</b> × · {money(s.revenue)}
+                        <span className="font-mono-num text-ink-soft shrink-0">
+                          <b className="text-ink">{s.count}</b> × · {money(s.revenue)}
                         </span>
                       </div>
-                      <div className="h-2.5 rounded-full bg-rose-50 overflow-hidden">
+                      <div className="h-2 rounded-full bg-rose-50 overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all"
                           style={{
@@ -319,7 +348,7 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Expenses */}
-          <div className="rounded-3xl bg-white border border-rose-100 p-6 space-y-4">
+          <div className="card p-5 sm:p-6 space-y-4">
             <h2 className="text-base font-bold text-[#241322]">Расходы за период</h2>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-2">
@@ -381,7 +410,7 @@ export default function AnalyticsPage() {
             </div>
 
             {expenses.length === 0 ? (
-              <p className="text-xs text-rose-900/55">Расходов за выбранный период нет</p>
+              <p className="text-xs text-ink-muted">Расходов за выбранный период нет</p>
             ) : (
               <div className="divide-y divide-rose-50">
                 {expenses.map((e) => (
@@ -390,8 +419,8 @@ export default function AnalyticsPage() {
                       <span className="font-mono-num font-bold text-[#241322]">
                         {ruDate(e.date, { short: true })}
                       </span>
-                      <span className="text-rose-950/75"> · {e.category}</span>
-                      {e.comment && <span className="text-rose-900/55"> — {e.comment}</span>}
+                      <span className="text-ink-soft"> · {e.category}</span>
+                      {e.comment && <span className="text-ink-muted"> — {e.comment}</span>}
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <span className="font-mono-num font-bold text-[#241322]">{money(e.amount)}</span>
@@ -411,11 +440,11 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Inactive Clients Win-back */}
-          <div className="rounded-3xl bg-white border border-rose-100 p-6 space-y-4">
+          <div className="card p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#241322]">Пора обновить маникюр</h2>
-                <p className="text-xs text-rose-900/60 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Клиенты, которые давно не записывались — кнопка копирует готовое приглашение со ссылкой
                 </p>
               </div>
@@ -438,7 +467,7 @@ export default function AnalyticsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-rose-100 text-left text-xs font-semibold text-rose-900/60">
+                    <tr className="border-b border-rose-100 text-left text-xs font-semibold text-ink-muted">
                       <th className="py-2.5 pr-4">Клиент</th>
                       <th className="py-2.5 pr-4">Последний визит</th>
                       <th className="py-2.5 pr-4 text-right">Потрачено</th>
@@ -450,7 +479,7 @@ export default function AnalyticsPage() {
                       <tr key={c.id} className="hover:bg-rose-50/40">
                         <td className="py-3 pr-4">
                           <div className="font-bold text-[#241322]">{c.name}</div>
-                          <div className="text-xs font-mono-num text-rose-900/55">
+                          <div className="text-xs font-mono-num text-ink-muted">
                             {fmtPhone(c.phone)}
                           </div>
                         </td>
@@ -458,7 +487,7 @@ export default function AnalyticsPage() {
                           <span className="font-mono-num font-semibold">
                             {ruDate(c.last_visit.slice(0, 10), { short: true })}
                           </span>
-                          <span className="text-rose-900/55"> ({c.days_ago} дн. назад)</span>
+                          <span className="text-ink-muted"> ({c.days_ago} дн. назад)</span>
                         </td>
                         <td className="py-3 pr-4 text-right font-mono-num font-bold">
                           {money(c.total_spent)}

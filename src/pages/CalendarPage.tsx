@@ -12,8 +12,11 @@ import {
   INPUT_CLS,
   Modal,
   SkeletonList,
+  StatCard,
   useToast,
 } from '../components/UI';
+import { MobileAgenda } from '../components/MobileAgenda';
+import { useIsMobile } from '../lib/useMediaQuery';
 import {
   addDays,
   AppointmentItem,
@@ -74,22 +77,38 @@ function MetricsCards({
 }) {
   return (
     <>
-      <div className="rounded-2xl bg-white border border-rose-100 p-4">
-        <div className="text-xs font-medium text-rose-900/60">{viewMode === 'week' ? 'Записей за неделю' : 'Записей за день'}</div>
-        <div className="text-2xl font-bold font-mono-num text-[#241322] mt-1">{activeCount}</div>
-      </div>
-      <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50 border border-rose-200/70 p-4">
-        <div className="text-xs font-medium text-rose-800/75">План выручки</div>
-        <div className="text-2xl font-bold font-mono-num text-rose-700 mt-1">{money(plannedSum)}</div>
-      </div>
-      <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/70 p-4">
-        <div className="text-xs font-medium text-emerald-800/75">Выполнено</div>
-        <div className="text-2xl font-bold font-mono-num text-emerald-700 mt-1">{money(doneSum)}</div>
-      </div>
-      <div className="rounded-2xl bg-gradient-to-br from-fuchsia-50 to-purple-50 border border-fuchsia-200/70 p-4">
-        <div className="text-xs font-medium text-fuchsia-800/75">{viewMode === 'week' ? 'Загрузка недели' : 'Загрузка дня'}</div>
-        <div className="text-2xl font-bold font-mono-num text-fuchsia-800 mt-1">{loadPct}%</div>
-      </div>
+      <StatCard
+        label="Записей"
+        value={activeCount}
+        hint={viewMode === 'week' ? 'за неделю' : 'за день'}
+        icon={<CalendarPlus className="w-4 h-4" />}
+        tone="neutral"
+      />
+      <StatCard
+        label="План выручки"
+        value={money(plannedSum)}
+        icon={<Clock className="w-4 h-4" />}
+        tone="brand"
+      />
+      <StatCard
+        label="Выполнено"
+        value={money(doneSum)}
+        icon={<CheckCircle2 className="w-4 h-4" />}
+        tone="success"
+      />
+      <StatCard
+        label={`Загрузка ${viewMode === 'week' ? 'недели' : 'дня'}`}
+        value={`${loadPct}%`}
+        hint={
+          <span className="mt-0.5 block h-1.5 w-full rounded-full bg-rose-100 overflow-hidden">
+            <span
+              className="block h-full rounded-full bg-gradient-to-r from-rose-500 to-fuchsia-500"
+              style={{ width: `${Math.max(2, Math.min(100, loadPct))}%` }}
+            />
+          </span>
+        }
+        tone="violet"
+      />
     </>
   );
 }
@@ -139,7 +158,7 @@ function SlotActionModal({
     <Modal title={`Слот ${minToHHMM(startMin)}–${minToHHMM(endMin)}`} onClose={onClose}>
       {mode === 'choose' ? (
         <div className="space-y-3">
-          <p className="text-sm text-rose-950/65">Выберите действие для этого времени:</p>
+          <p className="text-sm text-ink-soft">Выберите действие для этого времени:</p>
           <button type="button" className={`${BTN_PRIMARY} w-full`} onClick={() => onBookClient(startMin)}>
             <CalendarPlus className="w-4 h-4" />
             Записать клиента
@@ -215,7 +234,7 @@ function ClientPicker({
       <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200">
         <div>
           <div className="text-sm font-bold text-[#241322]">{value.name}</div>
-          <div className="text-xs text-rose-900/65 font-mono-num">{fmtPhone(value.phone)}</div>
+          <div className="text-xs text-ink-soft font-mono-num">{fmtPhone(value.phone)}</div>
         </div>
         <button
           type="button"
@@ -259,7 +278,7 @@ function ClientPicker({
               }}
             >
               <span className="text-sm font-semibold text-[#241322]">{c.name}</span>
-              <span className="text-xs text-rose-900/60 font-mono-num">{fmtPhone(c.phone)}</span>
+              <span className="text-xs text-ink-muted font-mono-num">{fmtPhone(c.phone)}</span>
             </button>
           ))}
           <button
@@ -512,7 +531,7 @@ function BookingModal({
         </div>
 
         {service && timeMin !== null && (
-          <div className="text-xs text-rose-900/65 bg-rose-50/70 rounded-xl px-3.5 py-2 font-mono-num">
+          <div className="text-xs text-ink-soft bg-rose-50/70 rounded-xl px-3.5 py-2 font-mono-num">
             Окончание: <b>{minToHHMM(timeMin + service.duration_min)}</b> · длительность{' '}
             {durationLabel(service.duration_min)}
           </div>
@@ -541,7 +560,7 @@ function BookingModal({
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                         active
                           ? `${meta.bg} ${meta.text} ${meta.border} ring-2 ring-rose-500/20`
-                          : 'bg-white text-rose-950/60 border-rose-200 hover:bg-rose-50'
+                          : 'bg-white text-ink-muted border-rose-200 hover:bg-rose-50'
                       }`}
                     >
                       {meta.label}
@@ -630,6 +649,9 @@ export default function CalendarPage() {
   const [slotModal, setSlotModal] = useState<{ start: string; end: string } | null>(null);
   const [tick, setTick] = useState(0);
 
+  // На телефоне недельная сетка нечитаема — показываем список записей дня
+  const isMobile = useIsMobile();
+
   useEffect(() => {
     const t = setInterval(() => setTick((n) => n + 1), 30000);
     return () => clearInterval(t);
@@ -711,6 +733,25 @@ export default function CalendarPage() {
 
   const visibleAppts = (appts || []).filter((a) => showCancelled || a.status !== 'cancelled');
 
+  // На мобильном метрики относятся к выбранному дню, на десктопе — к неделе/дню целиком
+  const metricsView = isMobile ? 'day' : viewMode;
+  const metricSource = isMobile
+    ? (appts || []).filter((a) => dtToDate(a.start_at) === dayStr)
+    : appts || [];
+  const metricActive = metricSource.filter((a) => a.status === 'confirmed' || a.status === 'completed');
+  const metricPlannedSum = metricActive.reduce((sum, a) => sum + (a.price || 0), 0);
+  const metricDoneSum = metricSource
+    .filter((a) => a.status === 'completed')
+    .reduce((sum, a) => sum + (a.price || 0), 0);
+  const metricLoadPct = Math.min(
+    100,
+    Math.round(
+      (metricActive.reduce((sum, a) => sum + (dtToMin(a.end_at) - dtToMin(a.start_at)), 0) /
+        (isMobile ? Math.max(1, endMin - startMin) : totalWorkMin)) *
+        100,
+    ),
+  );
+
   const prevWeek = () => setWeekStartStr(addDays(weekStartStr, -7));
   const nextWeek = () => setWeekStartStr(addDays(weekStartStr, 7));
   const goToday = () => {
@@ -725,6 +766,18 @@ export default function CalendarPage() {
 
   const openWeek = () => {
     setViewMode('week');
+  };
+
+  // Навигация по дням в мобильном списке
+  const shiftDay = (delta: number) => {
+    const next = addDays(dayStr, delta);
+    setDayStr(next);
+    setWeekStartStr(getMondayStr(next));
+  };
+
+  const selectAgendaDay = (d: string) => {
+    setDayStr(d);
+    setWeekStartStr(getMondayStr(d));
   };
 
   const rows = Math.max(1, Math.ceil((endMin - startMin) / step));
@@ -746,12 +799,12 @@ export default function CalendarPage() {
             </button>
           )}
           <div>
-            {viewMode === 'week' ? (
+            {viewMode === 'week' && !isMobile ? (
               <>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#241322] leading-tight">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">
                   {weekDays[0].slice(8, 10)} {['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(weekDays[0].slice(5,7))-1]} — {weekDays[6].slice(8, 10)} {['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(weekDays[6].slice(5,7))-1]} {weekDays[6].slice(0, 4)}
                 </h1>
-                <div className="text-xs font-medium text-rose-900/60 mt-0.5 flex items-center gap-2">
+                <div className="text-xs font-medium text-ink-muted mt-0.5 flex items-center gap-2">
                   <span>Неделя</span>
                   {weekStartStr === getMondayStr(liveClock.dateStr) && (
                     <>
@@ -763,10 +816,10 @@ export default function CalendarPage() {
               </>
             ) : (
               <>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#241322] leading-tight">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">
                   {ruDate(dayStr, { withYear: true })}
                 </h1>
-                <div className="text-xs font-medium text-rose-900/60 mt-0.5 flex items-center gap-2">
+                <div className="text-xs font-medium text-ink-muted mt-0.5 flex items-center gap-2">
                   <span>{WEEKDAYS_FULL[weekdayIdx(dayStr)]}</span>
                   {dayStr === liveClock.dateStr && (
                     <>
@@ -781,11 +834,11 @@ export default function CalendarPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {viewMode === 'week' ? (
+          {viewMode === 'week' && !isMobile ? (
             <>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
                 onClick={prevWeek}
                 aria-label="Предыдущая неделя"
               >
@@ -793,9 +846,28 @@ export default function CalendarPage() {
               </button>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
                 onClick={nextWeek}
                 aria-label="Следующая неделя"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </>
+          ) : isMobile ? (
+            <>
+              <button
+                type="button"
+                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft active:bg-rose-50 transition-colors cursor-pointer"
+                onClick={() => shiftDay(-1)}
+                aria-label="Предыдущий день"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft active:bg-rose-50 transition-colors cursor-pointer"
+                onClick={() => shiftDay(1)}
+                aria-label="Следующий день"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -804,7 +876,7 @@ export default function CalendarPage() {
             <>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
                 onClick={() => setDayStr(addDays(dayStr, -1))}
                 aria-label="Предыдущий день"
               >
@@ -818,7 +890,7 @@ export default function CalendarPage() {
               />
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
                 onClick={() => setDayStr(addDays(dayStr, 1))}
                 aria-label="Следующий день"
               >
@@ -846,20 +918,33 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      {/* Summary Metrics — десктоп: остаётся сверху (md+). На мобильных скрыт. */}
-      <div className="hidden md:grid md:grid-cols-4 gap-3">
+      {/* Summary Metrics — на всех экранах сверху, 2 колонки на мобильных */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
         <MetricsCards
-          viewMode={viewMode}
-          activeCount={active.length}
-          plannedSum={plannedSum}
-          doneSum={doneSum}
-          loadPct={loadPct}
+          viewMode={metricsView}
+          activeCount={isMobile ? metricActive.length : active.length}
+          plannedSum={isMobile ? metricPlannedSum : plannedSum}
+          doneSum={isMobile ? metricDoneSum : doneSum}
+          loadPct={isMobile ? metricLoadPct : loadPct}
         />
       </div>
 
       {/* Calendar Grid */}
       {appts === null ? (
         <SkeletonList count={3} />
+      ) : isMobile ? (
+        // ===== МОБИЛЬНЫЙ СПИСОК ДНЯ =====
+        <MobileAgenda
+          days={weekDays}
+          selectedDay={dayStr}
+          onSelectDay={selectAgendaDay}
+          appts={visibleAppts}
+          blocks={blocks}
+          todayStr={liveClock.dateStr}
+          onOpenAppt={(a) => setModal({ appt: a, startMin: null })}
+          onOpenBlock={removeBlock}
+          onAdd={(m) => setModal({ startMin: m })}
+        />
       ) : viewMode === 'week' ? (
         // ===== НЕДЕЛЬНЫЙ ВИД =====
         <div className="rounded-3xl bg-white border border-rose-100 shadow-sm overflow-hidden flex flex-col ">
@@ -877,13 +962,19 @@ export default function CalendarPage() {
                   className={`p-2 sm:p-3 text-center border-r border-rose-50 last:border-r-0 transition-colors hover:bg-rose-100/60 cursor-pointer ${isToday ? 'bg-rose-50' : 'bg-rose-50/30'}`}
                   title={`Открыть день ${ruDate(d, { withYear: true })}`}
                 >
-                  <div className="text-[10px] sm:text-xs text-rose-900/60 font-medium uppercase tracking-wide">{WEEKDAYS[dayIdx]}</div>
-                  <div className={`text-lg sm:text-xl font-bold font-mono-num mt-0.5 ${isToday ? 'text-rose-600' : 'text-[#241322]'}`}>
+                  <div className={`text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] ${isToday ? 'text-rose-600' : 'text-ink-muted'}`}>
+                    {WEEKDAYS[dayIdx]}
+                  </div>
+                  <div className={`text-base sm:text-xl font-bold font-mono-num mt-0.5 ${isToday ? 'text-rose-600' : 'text-ink'}`}>
                     {d.slice(8, 10)}
                   </div>
-                  {dayCount > 0 && (
-                    <div className="text-[10px] font-semibold text-rose-700 mt-0.5">{dayCount} зап.</div>
-                  )}
+                  <div className="mt-1 flex items-center justify-center h-4">
+                    {dayCount > 0 ? (
+                      <span className={`text-[10px] font-semibold px-1.5 py-px rounded-full ${isToday ? 'bg-rose-100 text-rose-700' : 'bg-white text-ink-muted border border-[#f3e4ea]'}`}>
+                        {dayCount}
+                      </span>
+                    ) : null}
+                  </div>
                 </button>
               );
             })}
@@ -898,7 +989,7 @@ export default function CalendarPage() {
                   const isHour = m % 60 === 0;
                   return (
                     <div key={i} style={{ height: ROW_H }} className={`border-b ${isHour ? 'border-rose-100' : 'border-rose-50 border-dashed'} flex items-start`}>
-                      <span className={`w-full text-right pr-2 pt-1.5 text-[10px] sm:text-xs font-mono-num ${isHour ? 'font-bold text-rose-950/75' : 'text-rose-900/40'}`}>
+                      <span className={`w-full text-right pr-2 pt-1.5 text-[10px] sm:text-xs font-mono-num ${isHour ? 'font-bold text-ink-soft' : 'text-ink-muted/70'}`}>
                         {isHour ? minToHHMM(m) : ''}
                       </span>
                     </div>
@@ -969,17 +1060,18 @@ export default function CalendarPage() {
                             backgroundColor: isCancelled ? '#f8fafc' : isCompleted ? 'rgba(16, 185, 129, 0.12)' : hexToRgba(svcColor, 0.13),
                             borderColor: isCancelled ? '#cbd5e1' : isCompleted ? '#10b981' : svcColor,
                           }}
-                          className={`absolute left-1 right-1 rounded-lg border px-1.5 py-1 flex ${compact ? 'flex-row items-center' : 'flex-col justify-between'} gap-1 cursor-pointer hover:shadow-md transition-all z-10 overflow-hidden truncate ${isCancelled ? 'opacity-65' : ''}`}
+                          title={`${minToHHMM(s)}–${minToHHMM(e)} · ${a.client.name} · ${a.service.name} · ${money(a.price)}`}
+                          className={`absolute left-1 right-1 rounded-lg border px-1.5 py-1 flex ${compact ? 'flex-row items-center' : 'flex-col justify-between'} gap-1 cursor-pointer hover:shadow-md hover:brightness-[0.99] transition-all z-10 overflow-hidden ${isCancelled ? 'opacity-70' : ''}`}
                         >
                           <div className="flex items-center gap-1 min-w-0">
-                            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0" style={{ backgroundColor: isCompleted ? '#059669' : svcColor }} />
-                            <span className="text-[9px] sm:text-[10px] font-bold font-mono-num text-[#241322] shrink-0">{minToHHMM(s)}</span>
-                            <span className="text-[10px] sm:text-xs font-bold text-[#241322] truncate">{a.client.name}</span>
+                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: isCompleted ? '#059669' : svcColor }} />
+                            <span className="text-[10px] font-bold font-mono-num text-ink shrink-0">{minToHHMM(s)}</span>
+                            <span className="text-[11px] font-semibold text-ink truncate">{a.client.name}</span>
                           </div>
                           {!compact && (
-                            <div className="flex items-center justify-between gap-1 text-[9px] sm:text-[10px]">
-                              <span className="text-rose-950/70 truncate">{a.service.name}</span>
-                              <span className="font-bold font-mono-num text-[#241322] shrink-0">{money(a.price)}</span>
+                            <div className="flex items-center justify-between gap-1 text-[10px] leading-tight">
+                              <span className="text-ink-soft truncate">{a.service.name}</span>
+                              <span className="font-bold font-mono-num text-ink shrink-0">{money(a.price)}</span>
                             </div>
                           )}
                         </div>
@@ -1030,7 +1122,7 @@ export default function CalendarPage() {
                 >
                   <span
                     className={`w-16 sm:w-20 shrink-0 px-3 pt-1.5 text-xs font-mono-num ${
-                      isHour ? 'font-bold text-rose-950/75' : 'text-rose-900/40'
+                      isHour ? 'font-bold text-ink-soft' : 'text-ink-muted/70'
                     }`}
                   >
                     {minToHHMM(m)}
@@ -1097,6 +1189,7 @@ export default function CalendarPage() {
                         ? '#10b981'
                         : svcColor,
                   }}
+                  title={`${minToHHMM(s)}–${minToHHMM(e)} · ${a.client.name} · ${a.service.name} · ${money(a.price)}`}
                   className={`absolute left-16 sm:left-20 right-3 rounded-xl border px-3.5 py-2 flex ${
                     compact ? 'flex-row items-center' : 'flex-col justify-between'
                   } gap-2 cursor-pointer hover:shadow-md transition-all z-10 overflow-hidden ${
@@ -1115,7 +1208,7 @@ export default function CalendarPage() {
                       {a.client.name}
                     </span>
                     {!compact && (
-                      <span className="text-xs text-rose-950/70 truncate">
+                      <span className="text-xs text-ink-soft truncate">
                         · {a.service.name}
                       </span>
                     )}
@@ -1123,7 +1216,7 @@ export default function CalendarPage() {
 
                   <div className="flex items-center gap-2.5 shrink-0 text-xs">
                     {compact && (
-                      <span className="hidden md:inline text-rose-950/70 truncate max-w-[180px]">
+                      <span className="hidden md:inline text-ink-soft truncate max-w-[180px]">
                         {a.service.name}
                       </span>
                     )}
@@ -1159,7 +1252,7 @@ export default function CalendarPage() {
       )}
 
       {/* Legend & Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-rose-950/70 px-1">
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted px-1">
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-rose-600" />
@@ -1186,20 +1279,9 @@ export default function CalendarPage() {
         </label>
       </div>
 
-      {/* Summary Metrics — мобильные: отображается снизу под календарём */}
-      <div className="grid grid-cols-2 md:hidden gap-3 mt-4">
-        <MetricsCards
-          viewMode={viewMode}
-          activeCount={active.length}
-          plannedSum={plannedSum}
-          doneSum={doneSum}
-          loadPct={loadPct}
-        />
-      </div>
-
       {modal && (
         <BookingModal
-          dateStr={viewMode === 'day' ? dayStr : liveClock.dateStr}
+          dateStr={isMobile || viewMode === 'day' ? dayStr : liveClock.dateStr}
           startMin={modal.startMin}
           appt={modal.appt}
           presetClientId={modal.presetClientId}

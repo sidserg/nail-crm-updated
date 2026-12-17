@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api';
-import { Empty, SkeletonChart, useToast } from '../components/UI';
+import { Empty, PageHeader, SkeletonChart, StatCard, useToast } from '../components/UI';
 import { pad, WEEKDAYS } from '../lib/utils';
 
 const MONTHS_NOM = [
@@ -10,15 +10,23 @@ const MONTHS_NOM = [
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
 ];
 
-function heatClasses(count: number, isToday: boolean = false): string {
-  // Сегодняшняя дата всегда выделяется жёлтым цветом
-  if (isToday) return 'bg-amber-400 text-white shadow-lg border-2 border-black';
-  if (count <= 0) return 'bg-rose-50/40 text-rose-900/40';
-  if (count === 1) return 'bg-rose-100 text-rose-900 border-rose-200 hover:border-rose-400';
-  if (count === 2) return 'bg-pink-200 text-rose-950 border-pink-300 hover:border-pink-500';
-  if (count === 3) return 'bg-rose-400 text-white border-rose-500 hover:bg-rose-500';
-  if (count === 4) return 'bg-fuchsia-600 text-white border-fuchsia-700 hover:bg-fuchsia-700';
-  return 'bg-gradient-to-br from-rose-700 to-purple-800 text-white border-purple-900 shadow-sm';
+/**
+ * Одноцветная шкала нагрузки: от почти белого к насыщенному розовому.
+ * Раньше использовались жёлтый/фуксия/фиолетовый — они спорили
+ * с брендовой палитрой и читались как разные статусы, а не как уровень.
+ */
+const HEAT = [
+  { bg: '#ffffff', fg: '#7a6274', border: '#f1e7ec' }, // 0
+  { bg: '#fdf3f7', fg: '#8a4b63', border: '#f6e4ec' }, // 1
+  { bg: '#fbe0ea', fg: '#8a2d4f', border: '#f3cadd' }, // 2
+  { bg: '#f6c2d4', fg: '#7a1b3d', border: '#eeb0c6' }, // 3
+  { bg: '#ef8fb0', fg: '#5c1029', border: '#e57b9f' }, // 4
+  { bg: '#d81b60', fg: '#ffffff', border: '#c2185b' }, // 5+
+];
+
+function heatLevel(count: number): number {
+  if (count <= 0) return 0;
+  return Math.min(5, count);
 }
 
 export default function OverviewPage() {
@@ -95,67 +103,61 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-[#241322]">Обзор месяца</h1>
-          <p className="text-xs text-rose-900/60 mt-0.5">
-            Тепловая карта загрузки — нажмите на любой день с записями, чтобы открыть расписание
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 bg-white border border-rose-200 rounded-2xl p-1.5 shadow-xs">
-          <button
-            type="button"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
-            onClick={() => shiftMonth(-1)}
-            aria-label="Предыдущий месяц"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <div className="px-3 text-sm font-bold text-[#241322] min-w-[130px] text-center">
-            {MONTHS_NOM[month - 1]} {year}
+      <PageHeader
+        title="Обзор месяца"
+        subtitle="Тепловая карта загрузки — нажмите на любой день с записями, чтобы открыть расписание"
+        actions={
+          <div className="flex items-center gap-1 bg-white border border-[#e9d3dd] rounded-xl p-1">
+            <button
+              type="button"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+              onClick={() => shiftMonth(-1)}
+              aria-label="Предыдущий месяц"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <div className="px-2 text-[13px] font-bold text-ink min-w-[124px] text-center">
+              {MONTHS_NOM[month - 1]} {year}
+            </div>
+            <button
+              type="button"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+              onClick={() => shiftMonth(1)}
+              aria-label="Следующий месяц"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
-            onClick={() => shiftMonth(1)}
-            aria-label="Следующий месяц"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+        }
+      />
+
+      {/* Month KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5">
+        <StatCard label="Активных записей" value={total} tone="brand" />
+        <StatCard label="Рабочих дней с записями" value={busyDays} tone="neutral" />
+        <StatCard
+          label="Самый плотный день"
+          value={
+            peakEntry && Number(peakEntry[1]) > 0
+              ? `${peakEntry[0]}.${pad(month)}`
+              : '—'
+          }
+          hint={peakEntry && Number(peakEntry[1]) > 0 ? `${peakEntry[1]} записей` : undefined}
+          tone="violet"
+          className="col-span-2 md:col-span-1"
+        />
       </div>
 
-      {/* Month KPIs — скрыты на мобильных, видны на md+ */}
-      <div className="hidden md:grid md:grid-cols-3 gap-3.5">
-        <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50 border border-rose-200/70 p-4">
-          <div className="text-xs font-medium text-rose-800/75">Активных записей</div>
-          <div className="text-2xl font-bold font-mono-num text-rose-700 mt-1">{total}</div>
-        </div>
-        <div className="rounded-2xl bg-white border border-rose-100 p-4">
-          <div className="text-xs font-medium text-rose-900/60">Рабочих дней с записями</div>
-          <div className="text-2xl font-bold font-mono-num text-[#241322] mt-1">{busyDays}</div>
-        </div>
-        <div className="rounded-2xl bg-gradient-to-br from-fuchsia-50 to-purple-50 border border-fuchsia-200/70 p-4">
-          <div className="text-xs font-medium text-fuchsia-800/75">Самый плотный день</div>
-          <div className="text-2xl font-bold font-mono-num text-fuchsia-800 mt-1">
-            {peakEntry && Number(peakEntry[1]) > 0
-              ? `${peakEntry[0]}.${pad(month)} • ${peakEntry[1]} зап.`
-              : '—'}
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-3xl bg-white border border-rose-100 shadow-sm p-5 sm:p-6">
+      <div className="card p-4 sm:p-6">
         {loading ? (
           <SkeletonChart rows={5} />
         ) : error ? (
           <Empty>{error}</Empty>
         ) : (
           <div className="space-y-5">
-            <div className="grid grid-cols-7 gap-2">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
               {WEEKDAYS.map((wd) => (
-                <div key={wd} className="text-center text-xs font-bold text-rose-900/55 pb-1">
+                <div key={wd} className="text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted pb-1">
                   {wd}
                 </div>
               ))}
@@ -164,11 +166,12 @@ export default function OverviewPage() {
             <div className="grid grid-cols-7 gap-2">
               {cells.map((day, idx) => {
                 if (day === null) {
-                  return <div key={`empty-${idx}`} className="h-16 sm:h-20 rounded-2xl" aria-hidden="true" />;
+                  return <div key={`empty-${idx}`} className="h-14 sm:h-[74px] rounded-xl" aria-hidden="true" />;
                 }
                 const count = Number(stats?.[String(day)] || 0);
                 const todayFlag = isToday(day);
                 const clickable = count > 0;
+                const tone = HEAT[heatLevel(count)];
                 return (
                   <button
                     key={day}
@@ -176,12 +179,24 @@ export default function OverviewPage() {
                     disabled={!clickable && !todayFlag}
                     onClick={() => openDay(day)}
                     title={clickable ? `Записей: ${count}. Открыть день в календаре` : 'Нет записей'}
-                    className={`h-16 sm:h-20 rounded-2xl border-2 p-2 sm:p-2.5 flex flex-col items-start justify-between transition-all ${heatClasses(count, todayFlag)} ${todayFlag ? '' : clickable ? 'cursor-pointer hover:-translate-y-0.5' : 'cursor-default'}`}
+                    style={{
+                      backgroundColor: tone.bg,
+                      color: tone.fg,
+                      borderColor: todayFlag ? '#9f1239' : tone.border,
+                    }}
+                    className={`h-14 sm:h-[74px] rounded-xl border p-2 flex flex-col items-start justify-between transition-all ${
+                      todayFlag ? 'ring-2 ring-rose-600/25 border-[#9f1239]' : ''
+                    } ${
+                      clickable ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-sm' : 'cursor-default'
+                    }`}
                   >
-                    <span className="text-xs sm:text-sm font-bold font-mono-num">{day}</span>
+                    <span className="text-[13px] font-bold font-mono-num leading-none">
+                      {day}
+                      {todayFlag && <span className="ml-1 align-middle text-[9px] font-semibold uppercase">сегодня</span>}
+                    </span>
                     {clickable && (
-                      <span className="self-end text-[11px] sm:text-xs font-bold font-mono-num">
-                        {count} зап.
+                      <span className="self-end font-mono-num text-[11px] font-bold leading-none">
+                        {count}
                       </span>
                     )}
                   </button>
@@ -189,16 +204,19 @@ export default function OverviewPage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-rose-100 text-xs text-rose-900/65">
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t hairline text-xs text-ink-muted">
               <div className="flex items-center gap-2">
                 <span>Нагрузка:</span>
                 {[0, 1, 2, 3, 4, 5].map((lvl) => (
                   <span
                     key={lvl}
-                    className={`w-6 h-6 rounded-lg border inline-flex items-center justify-center text-[11px] font-mono-num font-bold ${heatClasses(
-                      lvl,
-                      false
-                    )}`}
+                    style={{
+                      backgroundColor: HEAT[lvl].bg,
+                      color: HEAT[lvl].fg,
+                      borderColor: HEAT[lvl].border,
+                    }}
+                    className="w-6 h-6 rounded-lg border inline-flex items-center justify-center text-[10px] font-mono-num font-bold"
+                    title={lvl === 0 ? 'Нет записей' : `${lvl === 5 ? '5+' : lvl} записей`}
                   >
                     {lvl === 5 ? '5+' : lvl}
                   </span>

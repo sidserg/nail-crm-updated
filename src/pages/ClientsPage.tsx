@@ -11,6 +11,7 @@ import {
   Field,
   INPUT_CLS,
   Modal,
+  PageHeader,
   PageLoading,
   SkeletonClientList,
   StatusLabel,
@@ -18,16 +19,20 @@ import {
 } from '../components/UI';
 import { AppointmentItem, ClientItem, fmtPhone, money, ruDateTime } from '../lib/utils';
 
-const AVATAR_GRADIENTS = [
-  'from-rose-500 to-pink-600',
-  'from-fuchsia-500 to-purple-600',
-  'from-amber-500 to-orange-600',
-  'from-emerald-500 to-teal-600',
-  'from-cyan-500 to-blue-600',
+/**
+ * Спокойные тональные аватары вместо насыщенных градиентов:
+ * одинаковый «вес» у всех строк и нормальный контраст текста.
+ */
+const AVATAR_TONES = [
+  'bg-rose-50 text-[#9f1239] border-rose-200',
+  'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
+  'bg-amber-50 text-amber-800 border-amber-200',
+  'bg-emerald-50 text-emerald-800 border-emerald-200',
+  'bg-sky-50 text-sky-800 border-sky-200',
 ];
 
-function avatarGradient(id: number): string {
-  return AVATAR_GRADIENTS[id % AVATAR_GRADIENTS.length];
+function avatarTone(id: number): string {
+  return AVATAR_TONES[id % AVATAR_TONES.length];
 }
 
 interface ClientDetailResponse {
@@ -146,7 +151,7 @@ function ClientModal({
           {detail && (
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-3">
-                <div className="text-[11px] font-medium text-rose-900/60">Визитов</div>
+                <div className="text-[11px] font-medium text-ink-muted">Визитов</div>
                 <div className="text-lg font-bold font-mono-num text-[#241322]">{detail.stats.visits}</div>
               </div>
               <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3">
@@ -244,7 +249,7 @@ function ClientModal({
 
           {detail && detail.appointments.length > 0 && (
             <div className="pt-3 border-t border-rose-100 space-y-2">
-              <h4 className="text-xs font-bold text-rose-900/65">История посещений</h4>
+              <h4 className="text-xs font-bold text-ink-soft">История посещений</h4>
               <div className="divide-y divide-rose-50 max-h-56 overflow-y-auto">
                 {detail.appointments.slice(0, 20).map((a) => (
                   <div key={a.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
@@ -252,7 +257,7 @@ function ClientModal({
                       <span className="font-mono-num font-bold text-[#241322]">
                         {ruDateTime(a.start_at)}
                       </span>
-                      <span className="text-rose-950/70"> · {a.service.name}</span>
+                      <span className="text-ink-soft"> · {a.service.name}</span>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span className="font-mono-num font-semibold">{money(a.price)}</span>
@@ -288,31 +293,36 @@ export default function ClientsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-[#241322]">Клиенты</h1>
-          <p className="text-xs text-rose-900/60 mt-0.5">
-            База постоянных гостей, предпочтения по дизайну и история визитов
-          </p>
+      <PageHeader
+        title="Клиенты"
+        subtitle="База постоянных гостей, предпочтения по дизайну и история визитов"
+        actions={
+          <button type="button" className={BTN_PRIMARY} onClick={() => setSel({ isNew: true })}>
+            <Plus className="w-4 h-4" />
+            Клиент
+          </button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search className="w-4 h-4 text-ink-muted/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            className={`${INPUT_CLS} pl-10`}
+            placeholder="Быстрый поиск по имени или телефону…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Поиск клиента"
+          />
         </div>
-
-        <button type="button" className={BTN_PRIMARY} onClick={() => setSel({ isNew: true })}>
-          <Plus className="w-4 h-4" />
-          Клиент
-        </button>
+        {list && (
+          <span className="text-xs font-semibold text-ink-muted font-mono-num">
+            {list.length} {list.length === 1 ? 'клиент' : list.length < 5 ? 'клиента' : 'клиентов'}
+          </span>
+        )}
       </div>
 
-      <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-rose-900/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          className={`${INPUT_CLS} pl-10`}
-          placeholder="Быстрый поиск по имени или телефону…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </div>
-
-      <div className="rounded-3xl bg-white border border-rose-100 shadow-sm overflow-hidden">
+      <div className="card overflow-hidden">
         {list === null ? (
           <SkeletonClientList count={3} />
         ) : list.length === 0 ? (
@@ -322,7 +332,7 @@ export default function ClientsPage() {
             </Empty>
           </div>
         ) : (
-          <div className="divide-y divide-rose-50">
+          <ul className="divide-y divide-[#f6eaef]">
             {list.map((c) => {
               const initials = c.name
                 .split(' ')
@@ -331,33 +341,34 @@ export default function ClientsPage() {
                 .join('')
                 .toUpperCase();
               return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setSel({ id: c.id })}
-                  className="w-full text-left px-5 py-3.5 hover:bg-rose-50/55 transition-colors flex items-center justify-between gap-4 cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div
-                      className={`w-10 h-10 rounded-xl bg-gradient-to-br ${avatarGradient(
-                        c.id,
-                      )} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs`}
-                    >
-                      {initials || 'К'}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#241322] truncate">{c.name}</div>
-                      <div className="text-xs text-rose-900/60 truncate mt-0.5">
-                        <span className="font-mono-num">{fmtPhone(c.phone)}</span>
-                        {c.notes ? ` · ${c.notes}` : ''}
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSel({ id: c.id })}
+                    className="group w-full text-left px-4 sm:px-5 py-3.5 hover:bg-rose-50/50 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-xl border text-[12px] font-bold flex items-center justify-center shrink-0 ${avatarTone(
+                          c.id,
+                        )}`}
+                      >
+                        {initials || 'К'}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-bold text-ink truncate">{c.name}</div>
+                        <div className="text-[11.5px] text-ink-muted truncate mt-0.5">
+                          <span className="font-mono-num">{fmtPhone(c.phone)}</span>
+                          {c.notes ? <span className="text-ink-muted/85"> · {c.notes}</span> : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-rose-900/40 shrink-0" />
-                </button>
+                    <ChevronRight className="w-4 h-4 text-ink-muted/50 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </div>
 

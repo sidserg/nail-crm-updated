@@ -1,10 +1,30 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Design tokens
+   Единая палитра и «поверхности». Все страницы используют
+   эти переменные, чтобы карточки, отступы и контраст совпадали.
+   ============================================================ */
+@theme {
+  --color-ink: #231120;
+  --color-ink-soft: #4a3546;
+  --color-ink-muted: #7a6274;
+  --color-line: #f3e4ea;
+  --color-line-strong: #e9d3dd;
+  --color-canvas: #fbf7f9;
+  --color-brand: #e11d48;
+  --color-brand-deep: #9f1239;
+}
+
 @layer base {
   :root {
-    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --shadow-card: 0 1px 2px rgba(35, 17, 32, 0.04), 0 12px 28px -18px rgba(122, 20, 70, 0.28);
+    --shadow-lift: 0 2px 4px rgba(35, 17, 32, 0.05), 0 18px 36px -20px rgba(122, 20, 70, 0.35);
+    --radius-card: 20px;
   }
 
   html,
@@ -12,42 +32,114 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-sans);
-    background-color: #fcf7f9;
-    color: #241322;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Видимый, но аккуратный фокус — доступность с клавиатуры */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: rgba(225, 29, 72, 0.16);
   }
 }
 
 .font-display {
   font-family: var(--font-display);
+  /* Cormorant Garamond по умолчанию использует «старые» цифры,
+     из-за чего «01.», «14 — 20» выглядят смещёнными. */
+  font-variant-numeric: lining-nums;
+  font-feature-settings: 'lnum' 1, 'pnum' 1;
 }
 
 .font-mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Vibrant studio surfaces */
+/* ============================================================
+   Surfaces
+   ============================================================ */
 .studio-mesh {
   background:
-    radial-gradient(900px 500px at 8% -10%, rgba(244, 63, 94, 0.14), transparent 60%),
-    radial-gradient(750px 450px at 95% 5%, rgba(168, 85, 247, 0.12), transparent 55%),
-    radial-gradient(600px 400px at 50% 100%, rgba(245, 158, 11, 0.08), transparent 60%),
-    #fcf7f9;
+    radial-gradient(820px 460px at 6% -12%, rgba(225, 29, 72, 0.07), transparent 62%),
+    radial-gradient(680px 420px at 96% 0%, rgba(192, 38, 211, 0.06), transparent 58%),
+    radial-gradient(560px 380px at 52% 104%, rgba(245, 158, 11, 0.05), transparent 60%),
+    var(--color-canvas);
 }
 
 .sidebar-gradient {
-  background: linear-gradient(175deg, #2b0f27 0%, #3d1638 48%, #261029 100%);
+  background: linear-gradient(178deg, #2a0f26 0%, #341330 46%, #240e24 100%);
+}
+
+/* Карточка-поверхность: один вид на весь интерфейс */
+.card {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.card-flat {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.card-hover {
+  transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+
+.card-hover:hover {
+  box-shadow: var(--shadow-lift);
+  border-color: var(--color-line-strong);
+  transform: translateY(-1px);
+}
+
+/* Единый акцентный градиент бренда */
+.brand-gradient {
+  background-image: linear-gradient(135deg, #e11d48 0%, #c026d3 100%);
+}
+
+.text-muted {
+  color: var(--color-ink-muted);
+}
+
+.hairline {
+  border-color: var(--color-line);
+}
+
+/* Мягкое появление контента вместо «рывка» при загрузке */
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: fade-rise 260ms ease-out both;
 }
 
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -55,10 +147,36 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(157, 23, 77, 0.22);
+  background: rgba(157, 23, 77, 0.16);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(157, 23, 77, 0.38);
+  background: rgba(157, 23, 77, 0.3);
+}
+
+/* На мобильных скрываем скроллбары у горизонтальных лент */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Безопасные отступы для мобильной нижней навигации */
+.pb-safe-nav {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
