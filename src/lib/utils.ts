@@ -1,3 +1,12 @@
+/** Русское склонение по числу: 1 запись / 2 записи / 5 записей */
+export function pluralRu(n: number, one: string, few: string, many: string): string {
+  const mod10 = Math.abs(n) % 10;
+  const mod100 = Math.abs(n) % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+  return many;
+}
+
 export const pad = (n: number): string => String(n).padStart(2, '0');
 
 export const fmtDate = (d: Date): string =>

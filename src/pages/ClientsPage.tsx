@@ -17,7 +17,7 @@ import {
   StatusLabel,
   useToast,
 } from '../components/UI';
-import { AppointmentItem, ClientItem, fmtPhone, money, ruDateTime } from '../lib/utils';
+import { AppointmentItem, ClientItem, fmtPhone, money, pluralRu, ruDateTime } from '../lib/utils';
 
 /**
  * Спокойные тональные аватары вместо насыщенных градиентов:
@@ -317,7 +317,7 @@ export default function ClientsPage() {
         </div>
         {list && (
           <span className="text-xs font-semibold text-ink-muted font-mono-num">
-            {list.length} {list.length === 1 ? 'клиент' : list.length < 5 ? 'клиента' : 'клиентов'}
+            {list.length} {pluralRu(list.length, 'клиент', 'клиента', 'клиентов')}
           </span>
         )}
       </div>

@@ -7,6 +7,7 @@ import {
   minToHHMM,
   money,
   parseDate,
+  pluralRu,
   WEEKDAYS,
   weekdayIdx,
   type AppointmentItem,
@@ -110,7 +111,7 @@ export function MobileAgenda({
         <p className="text-[13px] font-semibold text-ink">
           {activeAppts.length > 0 ? (
             <>
-              {activeAppts.length} {plural(activeAppts.length, 'запись', 'записи', 'записей')}
+              {activeAppts.length} {pluralRu(activeAppts.length, 'запись', 'записи', 'записей')}
               <span className="text-ink-muted font-medium"> · {money(plannedSum)}</span>
             </>
           ) : (
@@ -221,14 +222,6 @@ export function MobileAgenda({
       )}
     </div>
   );
-}
-
-function plural(n: number, one: string, few: string, many: string): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
-  return many;
 }
 
 const MONTHS_GEN = [
