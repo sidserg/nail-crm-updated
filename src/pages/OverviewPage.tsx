@@ -11,22 +11,27 @@ const MONTHS_NOM = [
 ];
 
 /**
- * Одноцветная шкала нагрузки: от почти белого к насыщенному розовому.
- * Раньше использовались жёлтый/фуксия/фиолетовый — они спорили
- * с брендовой палитрой и читались как разные статусы, а не как уровень.
+ * Одноцветная шкала нагрузки.
+ * Считается через color-mix от акцентного цвета темы, поэтому
+ * в «Velvet» карта розовая, а в «Atelier» — терракотовая.
  */
-const HEAT = [
-  { bg: '#ffffff', fg: '#7a6274', border: '#f1e7ec' }, // 0
-  { bg: '#fdf3f7', fg: '#8a4b63', border: '#f6e4ec' }, // 1
-  { bg: '#fbe0ea', fg: '#8a2d4f', border: '#f3cadd' }, // 2
-  { bg: '#f6c2d4', fg: '#7a1b3d', border: '#eeb0c6' }, // 3
-  { bg: '#ef8fb0', fg: '#5c1029', border: '#e57b9f' }, // 4
-  { bg: '#d81b60', fg: '#ffffff', border: '#c2185b' }, // 5+
-];
+const HEAT_MIX = [0, 8, 22, 40, 62, 100];
 
-function heatLevel(count: number): number {
-  if (count <= 0) return 0;
-  return Math.min(5, count);
+function heatStyle(count: number): React.CSSProperties {
+  const level = Math.min(5, Math.max(0, Math.round(count)));
+  if (level === 0) {
+    return {
+      backgroundColor: 'var(--color-surface)',
+      color: 'var(--color-ink-muted)',
+      borderColor: 'var(--color-line)',
+    };
+  }
+  const pct = HEAT_MIX[level];
+  return {
+    backgroundColor: `color-mix(in srgb, var(--color-accent) ${pct}%, var(--color-surface))`,
+    color: level >= 5 ? '#ffffff' : 'var(--color-ink)',
+    borderColor: `color-mix(in srgb, var(--color-accent) ${Math.min(90, pct + 8)}%, var(--color-surface))`,
+  };
 }
 
 export default function OverviewPage() {
@@ -107,10 +112,10 @@ export default function OverviewPage() {
         title="Обзор месяца"
         subtitle="Тепловая карта загрузки — нажмите на любой день с записями, чтобы открыть расписание"
         actions={
-          <div className="flex items-center gap-1 bg-white border border-[#e9d3dd] rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-surface border border-line-strong rounded-xl p-1">
             <button
               type="button"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-accent-soft transition-colors cursor-pointer"
               onClick={() => shiftMonth(-1)}
               aria-label="Предыдущий месяц"
             >
@@ -121,7 +126,7 @@ export default function OverviewPage() {
             </div>
             <button
               type="button"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-accent-soft transition-colors cursor-pointer"
               onClick={() => shiftMonth(1)}
               aria-label="Следующий месяц"
             >
@@ -172,7 +177,6 @@ export default function OverviewPage() {
                 const count = Number(stats?.[String(day)] || 0);
                 const todayFlag = isToday(day);
                 const clickable = count > 0;
-                const tone = HEAT[heatLevel(count)];
                 return (
                   <button
                     key={day}
@@ -180,13 +184,13 @@ export default function OverviewPage() {
                     disabled={!clickable && !todayFlag}
                     onClick={() => openDay(day)}
                     title={clickable ? `Записей: ${count}. Открыть день в календаре` : 'Нет записей'}
-                    style={{
-                      backgroundColor: tone.bg,
-                      color: tone.fg,
-                      borderColor: todayFlag ? '#9f1239' : tone.border,
-                    }}
+                    style={
+                      todayFlag
+                        ? { ...heatStyle(count), borderColor: 'var(--color-accent-strong)' }
+                        : heatStyle(count)
+                    }
                     className={`h-14 sm:h-[74px] rounded-xl border p-2 flex flex-col items-start justify-between transition-all ${
-                      todayFlag ? 'ring-2 ring-rose-600/25 border-[#9f1239]' : ''
+                      todayFlag ? 'ring-2 ring-accent/25' : ''
                     } ${
                       clickable ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-sm' : 'cursor-default'
                     }`}
@@ -211,11 +215,7 @@ export default function OverviewPage() {
                 {[0, 1, 2, 3, 4, 5].map((lvl) => (
                   <span
                     key={lvl}
-                    style={{
-                      backgroundColor: HEAT[lvl].bg,
-                      color: HEAT[lvl].fg,
-                      borderColor: HEAT[lvl].border,
-                    }}
+                    style={heatStyle(lvl)}
                     className="w-6 h-6 rounded-lg border inline-flex items-center justify-center text-[10px] font-mono-num font-bold"
                     title={lvl === 0 ? 'Нет записей' : `${lvl === 5 ? '5+' : lvl} записей`}
                   >

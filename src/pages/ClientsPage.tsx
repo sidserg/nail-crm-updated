@@ -25,8 +25,8 @@ import { DateField } from '../components/DateField';
  * одинаковый «вес» у всех строк и нормальный контраст текста.
  */
 const AVATAR_TONES = [
-  'bg-rose-50 text-[#9f1239] border-rose-200',
-  'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
+  'bg-accent-soft text-accent-strong border-line-strong',
+  'bg-accent-soft text-accent-strong border-line-strong',
   'bg-amber-50 text-amber-800 border-amber-200',
   'bg-emerald-50 text-emerald-800 border-emerald-200',
   'bg-sky-50 text-sky-800 border-sky-200',
@@ -151,9 +151,9 @@ function ClientModal({
         <div className="space-y-4">
           {detail && (
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-3">
+              <div className="rounded-xl bg-accent-soft border border-line p-3">
                 <div className="text-[11px] font-medium text-ink-muted">Визитов</div>
-                <div className="text-lg font-bold font-mono-num text-[#241322]">{detail.stats.visits}</div>
+                <div className="text-lg font-bold font-mono-num text-ink">{detail.stats.visits}</div>
               </div>
               <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3">
                 <div className="text-[11px] font-medium text-emerald-800/70">Потрачено</div>
@@ -161,9 +161,9 @@ function ClientModal({
                   {money(detail.stats.total_spent)}
                 </div>
               </div>
-              <div className="rounded-xl bg-fuchsia-50/70 border border-fuchsia-100 p-3">
-                <div className="text-[11px] font-medium text-fuchsia-800/70">Последний визит</div>
-                <div className="text-xs font-bold font-mono-num text-fuchsia-900 mt-1">
+              <div className="rounded-xl bg-accent-soft border border-line p-3">
+                <div className="text-[11px] font-medium text-accent-strong/70">Последний визит</div>
+                <div className="text-xs font-bold font-mono-num text-accent-strong mt-1">
                   {detail.stats.last_visit ? ruDateTime(detail.stats.last_visit) : '—'}
                 </div>
               </div>
@@ -218,7 +218,7 @@ function ClientModal({
             </Field>
           )}
 
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-rose-100">
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
             {!isNew ? (
               <button type="button" className={BTN_DANGER} onClick={remove}>
                 Удалить
@@ -249,13 +249,13 @@ function ClientModal({
           </div>
 
           {detail && detail.appointments.length > 0 && (
-            <div className="pt-3 border-t border-rose-100 space-y-2">
+            <div className="pt-3 border-t border-line space-y-2">
               <h4 className="text-xs font-bold text-ink-soft">История посещений</h4>
-              <div className="divide-y divide-rose-50 max-h-56 overflow-y-auto">
+              <div className="divide-y divide-line max-h-56 overflow-y-auto">
                 {detail.appointments.slice(0, 20).map((a) => (
                   <div key={a.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0">
-                      <span className="font-mono-num font-bold text-[#241322]">
+                      <span className="font-mono-num font-bold text-ink">
                         {ruDateTime(a.start_at)}
                       </span>
                       <span className="text-ink-soft"> · {a.service.name}</span>
@@ -358,7 +358,7 @@ export default function ClientsPage() {
             )}
           </div>
         ) : (
-          <ul className="divide-y divide-[#f6eaef]">
+          <ul className="divide-y divide-line">
             {list.map((c) => {
               const initials = c.name
                 .split(' ')
@@ -371,7 +371,7 @@ export default function ClientsPage() {
                   <button
                     type="button"
                     onClick={() => setSel({ id: c.id })}
-                    className="group w-full text-left px-4 sm:px-5 py-3.5 hover:bg-rose-50/50 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                    className="group w-full text-left px-4 sm:px-5 py-3.5 hover:bg-accent-soft transition-colors flex items-center justify-between gap-4 cursor-pointer"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div

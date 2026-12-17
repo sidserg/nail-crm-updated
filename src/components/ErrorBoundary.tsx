@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<
     return (
       <div className="min-h-screen studio-mesh flex items-center justify-center p-6">
         <div className="card max-w-md w-full p-6 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 grid place-items-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-accent-soft text-accent grid place-items-center mx-auto">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -41,14 +41,14 @@ export class ErrorBoundary extends React.Component<
               экран.
             </p>
           </div>
-          <pre className="text-left text-[11px] font-mono-num text-ink-soft bg-rose-50/60 border border-[#f3e4ea] rounded-xl p-3 overflow-x-auto max-h-28">
+          <pre className="text-left text-[11px] font-mono-num text-ink-soft bg-accent-soft border border-line rounded-xl p-3 overflow-x-auto max-h-28">
             {error.message}
           </pre>
           <div className="flex flex-col sm:flex-row gap-2">
             <button
               type="button"
               onClick={this.reset}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-[#7a1533] border border-[#e9d3dd] text-sm font-semibold cursor-pointer transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface hover:bg-accent-soft text-accent-strong border border-line-strong text-sm font-semibold cursor-pointer transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               Попробовать снова

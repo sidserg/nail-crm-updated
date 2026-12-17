@@ -134,7 +134,7 @@ export function DateField({
         onClick={openPicker}
         disabled={disabled}
         aria-label={ariaLabel ? `Открыть календарь: ${ariaLabel}` : 'Открыть календарь'}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 grid place-items-center rounded-lg text-ink-muted/70 hover:text-ink hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-40"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 grid place-items-center rounded-lg text-ink-muted/70 hover:text-ink hover:bg-accent-soft transition-colors cursor-pointer disabled:opacity-40"
       >
         <CalendarDays className="w-4 h-4" />
       </button>

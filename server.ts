@@ -12,6 +12,8 @@ interface UserRecord {
   id: number;
   login: string;
   passwordHash: string;
+  /** Выбранное оформление интерфейса: 'velvet' | 'atelier' */
+  theme?: string;
 }
 
 interface ClientRecord {
@@ -615,7 +617,24 @@ app.get('/api/auth/me', requireAuth, (req: AuthRequest, res) => {
     res.status(401).json({ detail: 'Пользователь не найден' });
     return;
   }
-  res.json({ id: user.id, login: user.login });
+  res.json({ id: user.id, login: user.login, theme: user.theme || 'velvet' });
+});
+
+// Единственная настройка профиля, которая не про безопасность: оформление интерфейса.
+app.post('/api/auth/preferences', requireAuth, (req: AuthRequest, res) => {
+  const user = store.users.find((u) => u.id === req.userId);
+  if (!user) {
+    res.status(401).json({ detail: 'Пользователь не найден' });
+    return;
+  }
+  const theme = String(req.body?.theme || '');
+  if (theme !== 'velvet' && theme !== 'atelier') {
+    res.status(422).json({ detail: 'Неизвестное оформление' });
+    return;
+  }
+  user.theme = theme;
+  saveStore(store);
+  res.json({ ok: true, theme });
 });
 
 app.post('/api/auth/change-password', requireAuth, (req: AuthRequest, res) => {

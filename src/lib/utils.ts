@@ -130,9 +130,9 @@ export const STATUS_META: Record<
 > = {
   confirmed: {
     label: 'Подтверждена',
-    bg: 'bg-rose-50',
-    text: 'text-rose-700',
-    border: 'border-rose-200',
+    bg: 'bg-accent-soft',
+    text: 'text-accent-strong',
+    border: 'border-line-strong',
   },
   completed: {
     label: 'Выполнена',
@@ -142,7 +142,7 @@ export const STATUS_META: Record<
   },
   cancelled: {
     label: 'Отменена',
-    bg: 'bg-slate-100',
+    bg: 'bg-neutral-soft',
     text: 'text-slate-600',
     border: 'border-slate-200',
   },

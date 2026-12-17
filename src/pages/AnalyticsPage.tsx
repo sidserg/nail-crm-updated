@@ -93,7 +93,7 @@ function RevenueChart({ data }: { data: Array<{ date: string; revenue: number }>
             {ticks.map((t) => (
               <div
                 key={t}
-                className={`absolute inset-x-0 border-t ${t === 0 ? 'border-[#e9d3dd]' : 'border-[#f6e9ef]'}`}
+                className={`absolute inset-x-0 border-t ${t === 0 ? 'border-line-strong' : 'border-[#f6e9ef]'}`}
                 style={{ top: `${(1 - t / top) * 100}%` }}
                 aria-hidden="true"
               />
@@ -120,11 +120,11 @@ function RevenueChart({ data }: { data: Array<{ date: string; revenue: number }>
                       className={`w-full max-w-[22px] rounded-t-[4px] transition-colors ${
                         d.revenue > 0
                           ? isHovered
-                            ? 'bg-rose-700'
+                            ? 'bg-accent-strong'
                             : i === maxIdx
-                              ? 'bg-rose-600'
-                              : 'bg-rose-400/85'
-                          : 'bg-rose-100/80'
+                              ? 'bg-accent'
+                              : 'bg-accent/85'
+                          : 'bg-accent-soft-2'
                       }`}
                     />
                   </div>
@@ -255,7 +255,7 @@ export default function AnalyticsPage() {
         }
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-md">
+      <div className="grid grid-cols-2 gap-3 w-full max-w-[21rem]">
         <Field label="С">
           <DateField
             ariaLabel="Начало периода"
@@ -310,7 +310,7 @@ export default function AnalyticsPage() {
             {/* Revenue Chart */}
             <div className="lg:col-span-7 card p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-base font-bold text-[#241322]">Выручка по дням</h2>
+                <h2 className="text-base font-bold text-ink">Выручка по дням</h2>
                 <span className="text-xs text-ink-muted font-mono-num">
                   Отмены: {data.status_counts.cancelled} · Неявки: {data.status_counts.no_show}
                 </span>
@@ -320,7 +320,7 @@ export default function AnalyticsPage() {
 
             {/* Top Services */}
             <div className="lg:col-span-5 card p-5 sm:p-6 space-y-4">
-              <h2 className="text-base font-bold text-[#241322]">Популярные услуги</h2>
+              <h2 className="text-base font-bold text-ink">Популярные услуги</h2>
               {data.top_services.length === 0 ? (
                 <Empty>Пока нет выполненных записей за этот период</Empty>
               ) : (
@@ -336,9 +336,9 @@ export default function AnalyticsPage() {
                           <b className="text-ink">{s.count}</b> × · {money(s.revenue)}
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-rose-50 overflow-hidden">
+                      <div className="h-2 rounded-full bg-accent-soft overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all"
+                          className="h-full rounded-full transition-all svc-tint"
                           style={{
                             width: `${(s.count / maxSvc) * 100}%`,
                             backgroundColor: s.color || '#e11d48',
@@ -354,7 +354,7 @@ export default function AnalyticsPage() {
 
           {/* Expenses */}
           <div className="card p-5 sm:p-6 space-y-4">
-            <h2 className="text-base font-bold text-[#241322]">Расходы за период</h2>
+            <h2 className="text-base font-bold text-ink">Расходы за период</h2>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-2">
                 <Field label="Дата">
@@ -416,18 +416,18 @@ export default function AnalyticsPage() {
             {expenses.length === 0 ? (
               <p className="text-xs text-ink-muted">Расходов за выбранный период нет</p>
             ) : (
-              <div className="divide-y divide-rose-50">
+              <div className="divide-y divide-line">
                 {expenses.map((e) => (
                   <div key={e.id} className="py-2.5 flex items-center justify-between gap-4 text-sm">
                     <div className="min-w-0">
-                      <span className="font-mono-num font-bold text-[#241322]">
+                      <span className="font-mono-num font-bold text-ink">
                         {ruDate(e.date, { short: true })}
                       </span>
                       <span className="text-ink-soft"> · {e.category}</span>
                       {e.comment && <span className="text-ink-muted"> — {e.comment}</span>}
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="font-mono-num font-bold text-[#241322]">{money(e.amount)}</span>
+                      <span className="font-mono-num font-bold text-ink">{money(e.amount)}</span>
                       <button
                         type="button"
                         className={`${BTN_DANGER} !p-2`}
@@ -447,7 +447,7 @@ export default function AnalyticsPage() {
           <div className="card p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#241322]">Пора обновить маникюр</h2>
+                <h2 className="text-base font-bold text-ink">Пора обновить маникюр</h2>
                 <p className="text-xs text-ink-muted mt-0.5">
                   Клиенты, которые давно не записывались — кнопка копирует готовое приглашение со ссылкой
                 </p>
@@ -471,18 +471,18 @@ export default function AnalyticsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-rose-100 text-left text-xs font-semibold text-ink-muted">
+                    <tr className="border-b border-line text-left text-xs font-semibold text-ink-muted">
                       <th className="py-2.5 pr-4">Клиент</th>
                       <th className="py-2.5 pr-4">Последний визит</th>
                       <th className="py-2.5 pr-4 text-right">Потрачено</th>
                       <th className="py-2.5 text-right">Действие</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-rose-50">
+                  <tbody className="divide-y divide-line">
                     {inactive.map((c) => (
-                      <tr key={c.id} className="hover:bg-rose-50/40">
+                      <tr key={c.id} className="hover:bg-accent-soft">
                         <td className="py-3 pr-4">
-                          <div className="font-bold text-[#241322]">{c.name}</div>
+                          <div className="font-bold text-ink">{c.name}</div>
                           <div className="text-xs font-mono-num text-ink-muted">
                             {fmtPhone(c.phone)}
                           </div>

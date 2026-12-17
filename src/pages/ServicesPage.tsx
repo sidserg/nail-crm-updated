@@ -126,23 +126,23 @@ function ServiceModal({
               type="color"
               value={form.color}
               onChange={(e) => setForm({ ...form, color: e.target.value })}
-              className="w-8 h-8 rounded-xl border border-rose-200 cursor-pointer p-0.5 bg-white"
+              className="w-8 h-8 rounded-xl border border-line-strong cursor-pointer p-0.5 bg-surface"
               title="Произвольный цвет"
             />
           </div>
         </Field>
 
-        <label className="flex items-center gap-2.5 text-sm font-semibold text-[#241322] cursor-pointer pt-1">
+        <label className="flex items-center gap-2.5 text-sm font-semibold text-ink cursor-pointer pt-1">
           <input
             type="checkbox"
             checked={form.is_active}
             onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-            className="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+            className="rounded border-line-strong text-accent focus:ring-rose-500"
           />
           Активна (доступна для онлайн-записи)
         </label>
 
-        <div className="flex items-center justify-between gap-3 pt-3 border-t border-rose-100">
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-line">
           <span className="text-xs text-ink-muted font-mono-num">
             Длительность: {durationLabel(Number(form.duration_min) || 0)}
           </span>
@@ -228,7 +228,7 @@ export default function ServicesPage() {
                   }`}
                 >
                   <span
-                    className="w-[3px] h-11 rounded-full shrink-0"
+                    className="w-[3px] h-11 rounded-full shrink-0 svc-tint"
                     style={{ backgroundColor: s.is_active ? s.color : '#cbd5e1' }}
                     aria-hidden="true"
                   />
@@ -237,7 +237,7 @@ export default function ServicesPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-[14px] font-bold text-ink truncate">{s.name}</span>
                       {!s.is_active && (
-                        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-600 bg-slate-100 border border-slate-200 rounded-md px-1.5 py-0.5">
+                        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-600 bg-neutral-soft border border-slate-200 rounded-md px-1.5 py-0.5">
                           скрыта
                         </span>
                       )}
@@ -282,7 +282,7 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => setSel({})}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-rose-300 text-[13px] font-semibold text-[#9f1239] hover:bg-rose-50/60 transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-line-strong text-[13px] font-semibold text-accent-strong hover:bg-accent-soft transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   Добавить услугу
@@ -303,7 +303,7 @@ export default function ServicesPage() {
             {(list || []).map((s) => (
               <li key={s.id} className="flex items-center gap-2.5 text-xs">
                 <span
-                  className="w-3 h-3 rounded-full shrink-0"
+                  className="w-3 h-3 rounded-full shrink-0 svc-tint"
                   style={{ backgroundColor: s.color }}
                   aria-hidden="true"
                 />

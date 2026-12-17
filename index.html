@@ -6,6 +6,13 @@
     <meta name="theme-color" content="#2a0f26" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e11d48'/%3E%3Cstop offset='1' stop-color='%23c026d3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='26' r='9' fill='%23fff' opacity='0.92'/%3E%3Crect x='28' y='33' width='8' height='18' rx='4' fill='%23fff' opacity='0.92'/%3E%3C/svg%3E" />
+    <script>
+      // Тема применяется до монтирования React — без вспышки светлого экрана
+      try {
+        var theme = localStorage.getItem('nail-crm-theme');
+        if (theme === 'atelier' || theme === 'velvet') document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
     <title>Nail Studio CRM — Онлайн-запись и кабинет мастера</title>
     <meta name="description" content="Онлайн-запись для клиентов и CRM-кабинет мастера маникюра: календарь, клиенты, услуги и финансы." />
     <meta property="og:title" content="Nail Studio CRM — Онлайн-запись и кабинет мастера" />

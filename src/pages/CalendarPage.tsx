@@ -103,9 +103,9 @@ function MetricsCards({
         label={`Загрузка ${viewMode === 'week' ? 'недели' : 'дня'}`}
         value={`${loadPct}%`}
         hint={
-          <span className="mt-0.5 block h-1.5 w-full rounded-full bg-rose-100 overflow-hidden">
+          <span className="mt-0.5 block h-1.5 w-full rounded-full bg-accent-soft-2 overflow-hidden">
             <span
-              className="block h-full rounded-full bg-gradient-to-r from-rose-500 to-fuchsia-500"
+              className="block h-full rounded-full brand-gradient"
               style={{ width: `${Math.max(2, Math.min(100, loadPct))}%` }}
             />
           </span>
@@ -234,9 +234,9 @@ function ClientPicker({
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200">
+      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-accent-soft border border-line-strong">
         <div>
-          <div className="text-sm font-bold text-[#241322]">{value.name}</div>
+          <div className="text-sm font-bold text-ink">{value.name}</div>
           <div className="text-xs text-ink-soft font-mono-num">{fmtPhone(value.phone)}</div>
         </div>
         <button
@@ -269,24 +269,24 @@ function ClientPicker({
       />
 
       {open && !creating && (
-        <div className="absolute z-20 left-0 right-0 top-12 bg-white rounded-xl border border-rose-200 shadow-xl max-h-56 overflow-y-auto divide-y divide-rose-50">
+        <div className="absolute z-20 left-0 right-0 top-12 bg-surface rounded-xl border border-line-strong shadow-xl max-h-56 overflow-y-auto divide-y divide-line">
           {results.map((c) => (
             <button
               key={c.id}
               type="button"
-              className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+              className="w-full text-left px-3.5 py-2.5 hover:bg-accent-soft transition-colors flex items-center justify-between gap-2 cursor-pointer"
               onMouseDown={() => {
                 onChange(c);
                 setOpen(false);
               }}
             >
-              <span className="text-sm font-semibold text-[#241322]">{c.name}</span>
+              <span className="text-sm font-semibold text-ink">{c.name}</span>
               <span className="text-xs text-ink-muted font-mono-num">{fmtPhone(c.phone)}</span>
             </button>
           ))}
           <button
             type="button"
-            className="w-full text-left px-3.5 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+            className="w-full text-left px-3.5 py-2.5 text-sm font-semibold text-accent-strong hover:bg-accent-soft transition-colors cursor-pointer"
             onMouseDown={() => {
               setCreating(true);
               setOpen(false);
@@ -299,7 +299,7 @@ function ClientPicker({
       )}
 
       {creating && (
-        <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 space-y-3">
+        <div className="p-3.5 rounded-xl bg-accent-soft border border-line-strong space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               className={INPUT_CLS}
@@ -533,7 +533,7 @@ function BookingModal({
         </div>
 
         {service && timeMin !== null && (
-          <div className="text-xs text-ink-soft bg-rose-50/70 rounded-xl px-3.5 py-2 font-mono-num">
+          <div className="text-xs text-ink-soft bg-accent-soft rounded-xl px-3.5 py-2 font-mono-num">
             Окончание: <b>{minToHHMM(timeMin + service.duration_min)}</b> · длительность{' '}
             {durationLabel(service.duration_min)}
           </div>
@@ -561,8 +561,8 @@ function BookingModal({
                       onClick={() => setStatus(k as AppointmentItem['status'])}
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                         active
-                          ? `${meta.bg} ${meta.text} ${meta.border} ring-2 ring-rose-500/20`
-                          : 'bg-white text-ink-muted border-rose-200 hover:bg-rose-50'
+                          ? `${meta.bg} ${meta.text} ${meta.border} ring-2 ring-accent/20`
+                          : 'bg-surface text-ink-muted border-line-strong hover:bg-accent-soft'
                       }`}
                     >
                       {meta.label}
@@ -584,7 +584,7 @@ function BookingModal({
           />
         </Field>
 
-        <div className="flex items-center justify-between gap-3 pt-2 border-t border-rose-100">
+        <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
           {editing ? (
             <button type="button" className={BTN_DANGER} onClick={remove}>
               Удалить
@@ -794,7 +794,7 @@ export default function CalendarPage() {
             <button
               type="button"
               onClick={openWeek}
-              className="w-10 h-10 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-surface border border-line-strong flex items-center justify-center text-ink-soft hover:bg-accent-soft transition-colors cursor-pointer"
               title="Вернуться к неделе"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -811,7 +811,7 @@ export default function CalendarPage() {
                   {weekStartStr === getMondayStr(liveClock.dateStr) && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-rose-600 font-semibold">Текущая ({liveClock.timeStr})</span>
+                      <span className="text-accent font-semibold">Текущая ({liveClock.timeStr})</span>
                     </>
                   )}
                 </div>
@@ -826,7 +826,7 @@ export default function CalendarPage() {
                   {dayStr === liveClock.dateStr && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-rose-600 font-semibold">Сегодня ({liveClock.timeStr})</span>
+                      <span className="text-accent font-semibold">Сегодня ({liveClock.timeStr})</span>
                     </>
                   )}
                 </div>
@@ -840,7 +840,7 @@ export default function CalendarPage() {
             <>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface border border-line-strong flex items-center justify-center text-ink-soft hover:bg-accent-soft transition-colors cursor-pointer"
                 onClick={prevWeek}
                 aria-label="Предыдущая неделя"
               >
@@ -848,7 +848,7 @@ export default function CalendarPage() {
               </button>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface border border-line-strong flex items-center justify-center text-ink-soft hover:bg-accent-soft transition-colors cursor-pointer"
                 onClick={nextWeek}
                 aria-label="Следующая неделя"
               >
@@ -859,7 +859,7 @@ export default function CalendarPage() {
             <>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft active:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface border border-line-strong flex items-center justify-center text-ink-soft active:bg-accent-soft transition-colors cursor-pointer"
                 onClick={() => shiftDay(-1)}
                 aria-label="Предыдущий день"
               >
@@ -867,7 +867,7 @@ export default function CalendarPage() {
               </button>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft active:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface border border-line-strong flex items-center justify-center text-ink-soft active:bg-accent-soft transition-colors cursor-pointer"
                 onClick={() => shiftDay(1)}
                 aria-label="Следующий день"
               >
@@ -878,7 +878,7 @@ export default function CalendarPage() {
             <>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface border border-line-strong flex items-center justify-center text-ink-soft hover:bg-accent-soft transition-colors cursor-pointer"
                 onClick={() => setDayStr(addDays(dayStr, -1))}
                 aria-label="Предыдущий день"
               >
@@ -893,7 +893,7 @@ export default function CalendarPage() {
               </div>
               <button
                 type="button"
-                className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-surface border border-line-strong flex items-center justify-center text-ink-soft hover:bg-accent-soft transition-colors cursor-pointer"
                 onClick={() => setDayStr(addDays(dayStr, 1))}
                 aria-label="Следующий день"
               >
@@ -958,9 +958,9 @@ export default function CalendarPage() {
         />
       ) : viewMode === 'week' ? (
         // ===== НЕДЕЛЬНЫЙ ВИД =====
-        <div className="rounded-3xl bg-white border border-rose-100 shadow-sm overflow-hidden flex flex-col ">
-          <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] border-b border-rose-100 w-full">
-            <div className="border-r border-rose-100 bg-rose-50/30"></div>
+        <div className="rounded-3xl bg-surface border border-line shadow-sm overflow-hidden flex flex-col ">
+          <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] border-b border-line w-full">
+            <div className="border-r border-line bg-accent-soft"></div>
             {weekDays.map((d, i) => {
               const isToday = d === liveClock.dateStr;
               const dayIdx = weekdayIdx(d);
@@ -970,18 +970,18 @@ export default function CalendarPage() {
                   key={i}
                   type="button"
                   onClick={() => openDay(d)}
-                  className={`p-2 sm:p-3 text-center border-r border-rose-50 last:border-r-0 transition-colors hover:bg-rose-100/60 cursor-pointer ${isToday ? 'bg-rose-50' : 'bg-rose-50/30'}`}
+                  className={`p-2 sm:p-3 text-center border-r border-line last:border-r-0 transition-colors hover:bg-accent-soft-2 cursor-pointer ${isToday ? 'bg-accent-soft' : 'bg-surface-2'}`}
                   title={`Открыть день ${ruDate(d, { withYear: true })}`}
                 >
-                  <div className={`text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] ${isToday ? 'text-rose-600' : 'text-ink-muted'}`}>
+                  <div className={`text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] ${isToday ? 'text-accent' : 'text-ink-muted'}`}>
                     {WEEKDAYS[dayIdx]}
                   </div>
-                  <div className={`text-base sm:text-xl font-bold font-mono-num mt-0.5 ${isToday ? 'text-rose-600' : 'text-ink'}`}>
+                  <div className={`text-base sm:text-xl font-bold font-mono-num mt-0.5 ${isToday ? 'text-accent' : 'text-ink'}`}>
                     {d.slice(8, 10)}
                   </div>
                   <div className="mt-1 flex items-center justify-center h-4">
                     {dayCount > 0 ? (
-                      <span className={`text-[10px] font-semibold px-1.5 py-px rounded-full ${isToday ? 'bg-rose-100 text-rose-700' : 'bg-white text-ink-muted border border-[#f3e4ea]'}`}>
+                      <span className={`text-[10px] font-semibold px-1.5 py-px rounded-full ${isToday ? 'bg-accent-soft-2 text-accent-strong' : 'bg-surface text-ink-muted border border-line'}`}>
                         {dayCount}
                       </span>
                     ) : null}
@@ -994,12 +994,12 @@ export default function CalendarPage() {
           <div className="overflow-y-auto overflow-x-hidden relative w-full" style={{ maxHeight: "calc(100vh - 340px)" }}>
             <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] relative w-full">
               {/* Time Column */}
-              <div className="border-r border-rose-100 relative bg-white sticky left-0 z-30">
+              <div className="border-r border-line relative bg-surface sticky left-0 z-30">
                 {Array.from({ length: rows }).map((_, i) => {
                   const m = startMin + i * step;
                   const isHour = m % 60 === 0;
                   return (
-                    <div key={i} style={{ height: ROW_H }} className={`border-b ${isHour ? 'border-rose-100' : 'border-rose-50 border-dashed'} flex items-start`}>
+                    <div key={i} style={{ height: ROW_H }} className={`border-b ${isHour ? 'border-line-strong' : 'border-line border-dashed'} flex items-start`}>
                       <span className={`w-full text-right pr-2 pt-1.5 text-[10px] sm:text-xs font-mono-num ${isHour ? 'font-bold text-ink-soft' : 'text-ink-muted/70'}`}>
                         {isHour ? minToHHMM(m) : ''}
                       </span>
@@ -1016,7 +1016,7 @@ export default function CalendarPage() {
                 const dayBlocks = blocks.filter(b => dtToDate(b.start_at) === dayStr);
 
                 return (
-                  <div key={dayIdx} className="relative border-r border-rose-50 last:border-r-0">
+                  <div key={dayIdx} className="relative border-r border-line last:border-r-0">
                     {Array.from({ length: rows }).map((_, i) => {
                       const m = startMin + i * step;
                       const isPast = isPastDay || (isToday && m < liveClock.minOfDay);
@@ -1025,7 +1025,7 @@ export default function CalendarPage() {
                           key={i}
                           style={{ height: ROW_H }}
                           onClick={() => !isPast && setSlotModal({ start: makeDT(dayStr, m), end: makeDT(dayStr, m + step) })}
-                          className={`border-b border-rose-50 border-dashed ${isPast ? 'bg-slate-50/50 cursor-not-allowed' : 'hover:bg-rose-50/55 cursor-pointer'}`}
+                          className={`border-b border-line border-dashed ${isPast ? 'bg-neutral-soft cursor-not-allowed' : 'hover:bg-accent-soft cursor-pointer'}`}
                         />
                       );
                     })}
@@ -1040,7 +1040,7 @@ export default function CalendarPage() {
                           key={`b-${b.id}`}
                           onClick={(ev) => { ev.stopPropagation(); removeBlock(b); }}
                           style={{ top: top + 2, height: h }}
-                          className="absolute left-1 right-1 rounded-lg bg-slate-100/95 border border-slate-300/80 px-1.5 py-1 flex items-center gap-1 cursor-pointer hover:bg-slate-200/80 transition-colors z-10 overflow-hidden truncate"
+                          className="absolute left-1 right-1 rounded-lg bg-neutral-soft border border-slate-300/80 px-1.5 py-1 flex items-center gap-1 cursor-pointer hover:bg-neutral-soft transition-colors z-10 overflow-hidden truncate"
                           title={b.comment || 'Заблокировано'}
                         >
                           <Lock className="w-3 h-3 shrink-0 text-slate-500" />
@@ -1072,10 +1072,13 @@ export default function CalendarPage() {
                             borderColor: isCancelled ? '#cbd5e1' : isCompleted ? '#10b981' : svcColor,
                           }}
                           title={`${minToHHMM(s)}–${minToHHMM(e)} · ${a.client.name} · ${a.service.name} · ${money(a.price)}`}
-                          className={`absolute left-1 right-1 rounded-lg border px-1.5 py-1 flex ${compact ? 'flex-row items-center' : 'flex-col justify-between'} gap-1 cursor-pointer hover:shadow-md hover:brightness-[0.99] transition-all z-10 overflow-hidden ${isCancelled ? 'opacity-70' : ''}`}
+                          className={`absolute left-1 right-1 rounded-lg border px-1.5 py-1 flex ${compact ? 'flex-row items-center' : 'flex-col justify-between'} gap-1 cursor-pointer hover:shadow-md hover:brightness-[0.99] transition-all z-10 overflow-hidden ${isCancelled ? 'opacity-70' : ''} ${isCompleted || isCancelled ? '' : 'svc-tint'}`}
                         >
                           <div className="flex items-center gap-1 min-w-0">
-                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: isCompleted ? '#059669' : svcColor }} />
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0 svc-tint"
+                              style={{ backgroundColor: isCompleted ? '#059669' : svcColor }}
+                            />
                             <span className="text-[10px] font-bold font-mono-num text-ink shrink-0">{minToHHMM(s)}</span>
                             <span className="text-[11px] font-semibold text-ink truncate">{a.client.name}</span>
                           </div>
@@ -1092,9 +1095,9 @@ export default function CalendarPage() {
                     {isToday && liveClock.minOfDay >= startMin && liveClock.minOfDay <= endMin && (
                       <div
                         style={{ top: ((liveClock.minOfDay - startMin) / step) * ROW_H }}
-                        className="absolute left-0 right-0 h-0.5 bg-rose-600 z-20 pointer-events-none"
+                        className="absolute left-0 right-0 h-0.5 bg-accent z-20 pointer-events-none"
                       >
-                        <span className="absolute -left-1 -top-1 w-2 h-2 rounded-full bg-rose-600" />
+                        <span className="absolute -left-1 -top-1 w-2 h-2 rounded-full bg-accent" />
                       </div>
                     )}
                   </div>
@@ -1105,7 +1108,7 @@ export default function CalendarPage() {
         </div>
       ) : (
         // ===== ДНЕВНОЙ ВИД =====
-        <div className="rounded-3xl bg-white border border-rose-100 shadow-sm overflow-hidden ">
+        <div className="rounded-3xl bg-surface border border-line shadow-sm overflow-hidden ">
           <div className="relative select-none w-full" style={{ height: rows * ROW_H }}>
             {Array.from({ length: rows }).map((_, i) => {
               const m = startMin + i * step;
@@ -1124,11 +1127,11 @@ export default function CalendarPage() {
                   style={{ top: i * ROW_H, height: ROW_H }}
                   title={isPast ? 'Это время уже прошло' : `Нажмите, чтобы записать или заблокировать ${minToHHMM(m)}`}
                   className={`absolute left-0 right-0 flex items-start border-b transition-colors ${
-                    isHour ? 'border-rose-100' : 'border-rose-50 border-dashed'
+                    isHour ? 'border-line-strong' : 'border-line border-dashed'
                   } ${
                     isPast
                       ? 'bg-slate-50/75 cursor-not-allowed'
-                      : 'hover:bg-rose-50/55 cursor-pointer'
+                      : 'hover:bg-accent-soft cursor-pointer'
                   }`}
                 >
                   <span
@@ -1155,7 +1158,7 @@ export default function CalendarPage() {
                     removeBlock(b);
                   }}
                   style={{ top: top + 2, height: h }}
-                  className="absolute left-16 sm:left-20 right-3 rounded-xl bg-slate-100/95 border border-slate-300/80 px-3.5 py-1.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-200/80 transition-colors z-10"
+                  className="absolute left-16 sm:left-20 right-3 rounded-xl bg-neutral-soft border border-slate-300/80 px-3.5 py-1.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-neutral-soft transition-colors z-10"
                   title="Нажмите, чтобы снять блокировку"
                 >
                   <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-slate-700">
@@ -1205,17 +1208,17 @@ export default function CalendarPage() {
                     compact ? 'flex-row items-center' : 'flex-col justify-between'
                   } gap-2 cursor-pointer hover:shadow-md transition-all z-10 overflow-hidden ${
                     isCancelled ? 'opacity-65' : ''
-                  }`}
+                  } ${isCompleted || isCancelled ? '' : 'svc-tint'}`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0 svc-tint"
                       style={{ backgroundColor: isCompleted ? '#059669' : svcColor }}
                     />
-                    <span className="text-xs font-bold font-mono-num text-[#241322] shrink-0">
+                    <span className="text-xs font-bold font-mono-num text-ink shrink-0">
                       {minToHHMM(s)}–{minToHHMM(e)}
                     </span>
-                    <span className="text-sm font-bold text-[#241322] truncate">
+                    <span className="text-sm font-bold text-ink truncate">
                       {a.client.name}
                     </span>
                     {!compact && (
@@ -1232,7 +1235,7 @@ export default function CalendarPage() {
                       </span>
                     )}
                     {a.source === 'online' && (
-                      <span title="Онлайн-запись" className="text-fuchsia-700 inline-flex items-center gap-1 font-medium">
+                      <span title="Онлайн-запись" className="text-accent-strong inline-flex items-center gap-1 font-medium">
                         <Globe className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Онлайн</span>
                       </span>
@@ -1242,7 +1245,7 @@ export default function CalendarPage() {
                         <CheckCircle2 className="w-3.5 h-3.5" />
                       </span>
                     )}
-                    <span className="font-bold font-mono-num text-[#241322]">
+                    <span className="font-bold font-mono-num text-ink">
                       {money(a.price)}
                     </span>
                   </div>
@@ -1253,9 +1256,9 @@ export default function CalendarPage() {
             {dayStr === liveClock.dateStr && liveClock.minOfDay >= startMin && liveClock.minOfDay <= endMin && (
               <div
                 style={{ top: ((liveClock.minOfDay - startMin) / step) * ROW_H }}
-                className="absolute left-14 sm:left-16 right-0 h-0.5 bg-rose-600 z-20 pointer-events-none flex items-center"
+                className="absolute left-14 sm:left-16 right-0 h-0.5 bg-accent z-20 pointer-events-none flex items-center"
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-600 -ml-1 shadow-sm" />
+                <span className="w-2.5 h-2.5 rounded-full bg-accent -ml-1 shadow-sm" />
               </div>
             )}
           </div>
@@ -1266,7 +1269,7 @@ export default function CalendarPage() {
       <div className="hidden md:flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted px-1">
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-rose-600" />
+            <Clock className="w-3.5 h-3.5 text-accent" />
             Цвет блока соответствует услуге
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -1274,7 +1277,7 @@ export default function CalendarPage() {
             Зелёный — выполнена
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-fuchsia-600" />
+            <Globe className="w-3.5 h-3.5 text-accent" />
             Онлайн-запись
           </span>
         </div>
@@ -1284,7 +1287,7 @@ export default function CalendarPage() {
             type="checkbox"
             checked={showCancelled}
             onChange={(e) => setShowCancelled(e.target.checked)}
-            className="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+            className="rounded border-line-strong text-accent focus:ring-rose-500"
           />
           Показывать отменённые
         </label>

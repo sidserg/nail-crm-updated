@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Check, Clock, MapPin, Phone, Sparkles, User, ArrowRight } from 'lucide-react';
 import { api } from '../lib/api';
 import { BTN_PRIMARY, BTN_SECONDARY, Field, INPUT_CLS, SkeletonList, Spinner, useToast } from '../components/UI';
+import { ThemeSwitch } from '../components/ThemeSwitch';
 import {
   addDays,
   addMinutesISO,
@@ -213,30 +214,31 @@ export default function BookPage() {
   const nextDateOption = dates.find((d) => d !== dateStr) || null;
 
   return (
-    <div className="min-h-screen studio-mesh text-[#241322]">
+    <div className="min-h-screen studio-mesh text-ink">
       {/* 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-rose-100">
+      <header className="sticky top-0 z-30 bg-surface/85 backdrop-blur-md border-b border-line">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#top"
-            className="font-display text-2xl font-bold tracking-tight text-[#241322] whitespace-nowrap shrink-0"
+            className="font-display text-2xl font-bold tracking-tight text-ink whitespace-nowrap shrink-0"
           >
             {config.salon_name}
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-ink-soft">
-            <a href="#services" className="hover:text-rose-700 transition-colors whitespace-nowrap shrink-0">
+            <a href="#services" className="hover:text-accent-strong transition-colors whitespace-nowrap shrink-0">
               Услуги
             </a>
-            <a href="#schedule" className="hover:text-rose-700 transition-colors whitespace-nowrap shrink-0">
+            <a href="#schedule" className="hover:text-accent-strong transition-colors whitespace-nowrap shrink-0">
               Дата и время
             </a>
-            <a href="#studio" className="hover:text-rose-700 transition-colors whitespace-nowrap shrink-0">
+            <a href="#studio" className="hover:text-accent-strong transition-colors whitespace-nowrap shrink-0">
               О студии
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeSwitch variant="compact" />
             <Link to="/login" className={`${BTN_SECONDARY} !py-2 !px-3.5 text-xs`}>
               Кабинет мастера
             </Link>
@@ -249,10 +251,10 @@ export default function BookPage() {
         className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10 pb-28 lg:pb-10"
       >
         {/* Editorial Split Hero */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch rounded-3xl overflow-hidden bg-white border border-rose-100 shadow-[0_14px_40px_rgba(157,23,77,0.08)]">
-          <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-white via-rose-50/40 to-amber-50/30">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch rounded-3xl overflow-hidden bg-surface border border-line shadow-[0_14px_40px_rgba(157,23,77,0.08)]">
+          <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-surface via-accent-soft/40 to-amber-50/30">
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-rose-800/75">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-accent-strong/75">
                 <span>Онлайн-запись 24/7</span>
                 <span aria-hidden="true">·</span>
                 <span>{config.work_start}–{config.work_end}</span>
@@ -265,7 +267,7 @@ export default function BookPage() {
               </div>
 
               <h1
-                className="font-display text-4xl sm:text-5xl font-bold leading-[1.06] text-[#241322]"
+                className="font-display text-4xl sm:text-5xl font-bold leading-[1.06] text-ink"
                 style={{ textWrap: 'balance' }}
               >
                 Безупречный маникюр и цвет вашего настроения
@@ -282,13 +284,13 @@ export default function BookPage() {
                 <ArrowRight className="w-4 h-4" />
               </a>
               <div className="flex items-center gap-2 text-xs font-medium text-ink-soft font-mono-num">
-                <Clock className="w-3.5 h-3.5 text-rose-600" />
+                <Clock className="w-3.5 h-3.5 text-accent" />
                 <span>Сейчас в салоне: {salonClock.timeStr} ({config.tz})</span>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6 relative min-h-[260px] lg:min-h-[380px] bg-gradient-to-br from-rose-100 to-fuchsia-100">
+          <div className="lg:col-span-6 relative min-h-[260px] lg:min-h-[380px] bg-accent-soft-2">
             <img
               src={salonHero1376}
               srcSet={`${salonHero800} 800w, ${salonHero1376} 1376w`}
@@ -307,13 +309,13 @@ export default function BookPage() {
 
         {/* Booking Flow or Confirmation */}
         {done ? (
-          <section className="max-w-2xl mx-auto rounded-3xl bg-white border border-rose-200 shadow-xl p-8 sm:p-10 text-center space-y-6">
+          <section className="max-w-2xl mx-auto rounded-3xl bg-surface border border-line-strong shadow-xl p-8 sm:p-10 text-center space-y-6">
             <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
               <Check className="w-8 h-8" />
             </div>
 
             <div className="space-y-2">
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#241322]">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-ink">
                 Вы успешно записаны!
               </h2>
               <p className="text-sm text-ink-soft">
@@ -321,25 +323,25 @@ export default function BookPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-br from-rose-50 via-pink-50/60 to-amber-50/40 border border-rose-100 p-5 text-left space-y-3">
+            <div className="rounded-2xl bg-accent-soft border border-line p-5 text-left space-y-3">
               <div className="flex items-center justify-between gap-4">
                 <span className="text-xs font-semibold text-ink-muted">Услуга</span>
-                <span className="text-sm font-bold text-[#241322]">{done.appointment.service}</span>
+                <span className="text-sm font-bold text-ink">{done.appointment.service}</span>
               </div>
-              <div className="flex items-center justify-between gap-4 border-t border-rose-100 pt-2.5">
+              <div className="flex items-center justify-between gap-4 border-t border-line pt-2.5">
                 <span className="text-xs font-semibold text-ink-muted">Дата и время</span>
-                <span className="text-sm font-bold font-mono-num text-rose-700">
+                <span className="text-sm font-bold font-mono-num text-accent-strong">
                   {ruDateTime(done.appointment.start_at)} – {done.appointment.end_at.slice(11, 16)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4 border-t border-rose-100 pt-2.5">
+              <div className="flex items-center justify-between gap-4 border-t border-line pt-2.5">
                 <span className="text-xs font-semibold text-ink-muted">Стоимость</span>
-                <span className="text-sm font-bold font-mono-num text-[#241322]">
+                <span className="text-sm font-bold font-mono-num text-ink">
                   {money(done.appointment.price)}
                 </span>
               </div>
               {done.salon_address && (
-                <div className="flex items-center justify-between gap-4 border-t border-rose-100 pt-2.5">
+                <div className="flex items-center justify-between gap-4 border-t border-line pt-2.5">
                   <span className="text-xs font-semibold text-ink-muted">Адрес</span>
                   <span className="text-xs font-medium text-ink-soft">{done.salon_address}</span>
                 </div>
@@ -358,7 +360,7 @@ export default function BookPage() {
               <section id="services" className="space-y-4">
                 <div className="flex items-baseline justify-between gap-4">
                   <div>
-                    <span className="block text-[11px] font-bold tracking-[0.2em] text-rose-500 mb-0.5">
+                    <span className="block text-[11px] font-bold tracking-[0.2em] text-accent mb-0.5">
                       01
                     </span>
                     <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-none">
@@ -380,18 +382,18 @@ export default function BookPage() {
                         onClick={() => pickService(s.id)}
                         className={`group text-left rounded-2xl p-4 border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                           active
-                            ? 'bg-rose-50/70 border-rose-400 ring-1 ring-rose-400/40 shadow-sm'
-                            : 'bg-white border-[#ece0e6] hover:border-rose-300 hover:shadow-sm'
+                            ? 'bg-accent-soft border-accent ring-1 ring-accent/40 shadow-sm'
+                            : 'bg-surface border-line hover:border-line-strong hover:shadow-sm'
                         }`}
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <span
-                            className="w-[3px] h-10 rounded-full shrink-0"
+                            className="w-[3px] h-10 rounded-full shrink-0 svc-tint"
                             style={{ backgroundColor: s.color }}
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
-                            <div className="text-sm font-bold text-[#241322] truncate">
+                            <div className="text-sm font-bold text-ink truncate">
                               {s.name}
                             </div>
                             <div className="text-[11.5px] text-ink-muted mt-0.5">
@@ -401,11 +403,11 @@ export default function BookPage() {
                         </div>
 
                         <div className="text-right shrink-0">
-                          <div className="text-base font-bold font-mono-num text-[#241322]">
+                          <div className="text-base font-bold font-mono-num text-ink">
                             {money(s.price)}
                           </div>
                           {active && (
-                            <div className="text-[11px] font-semibold text-rose-600 mt-0.5">
+                            <div className="text-[11px] font-semibold text-accent mt-0.5">
                               Выбрано
                             </div>
                           )}
@@ -421,7 +423,7 @@ export default function BookPage() {
                 <section id="schedule" className="space-y-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
-                      <span className="block text-[11px] font-bold tracking-[0.2em] text-rose-500 mb-0.5">
+                      <span className="block text-[11px] font-bold tracking-[0.2em] text-accent mb-0.5">
                         02
                       </span>
                       <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-none">
@@ -446,12 +448,12 @@ export default function BookPage() {
                           className={`shrink-0 min-w-[82px] px-3 py-2.5 rounded-2xl border text-center transition-all cursor-pointer ${
                             active
                               ? 'brand-gradient text-white border-transparent shadow-[0_8px_18px_-12px_rgba(225,29,72,0.9)]'
-                              : 'bg-white border-[#ece0e6] text-ink hover:border-rose-300'
+                              : 'bg-surface border-line text-ink hover:border-line-strong'
                           }`}
                         >
                           <div
                             className={`text-[11px] font-semibold ${
-                              active ? 'text-rose-50' : 'text-ink-muted'
+                              active ? 'text-white' : 'text-ink-muted'
                             }`}
                           >
                             {isToday ? 'Сегодня' : WEEKDAYS[weekdayIdx(d)]}
@@ -465,7 +467,7 @@ export default function BookPage() {
                   </div>
 
                   {/* Time Slots */}
-                  <div className="rounded-2xl bg-white border border-rose-100 p-5">
+                  <div className="rounded-2xl bg-surface border border-line p-5">
                     {validSlots === null ? (
                       <Spinner />
                     ) : validSlots.length === 0 ? (
@@ -502,7 +504,7 @@ export default function BookPage() {
                                 className={`py-2.5 px-3 rounded-xl font-mono-num text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                                   active
                                     ? 'brand-gradient text-white border-transparent shadow-[0_8px_18px_-12px_rgba(225,29,72,0.9)]'
-                                    : 'bg-white hover:bg-rose-50 text-ink border-[#ece0e6] hover:border-rose-300'
+                                    : 'bg-surface hover:bg-accent-soft text-ink border-line hover:border-line-strong'
                                 }`}
                               >
                                 {t}
@@ -520,16 +522,16 @@ export default function BookPage() {
             {/* Right Sticky Contiguous Summary & Form */}
             <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
               <div className="card p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-rose-100">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
                   <div>
-                    <span className="block text-[11px] font-bold tracking-[0.2em] text-rose-500 mb-0.5">
+                    <span className="block text-[11px] font-bold tracking-[0.2em] text-accent mb-0.5">
                       03
                     </span>
                     <h3 className="font-display text-2xl font-bold text-ink leading-none">
                       Ваша запись
                     </h3>
                   </div>
-                  <Sparkles className="w-5 h-5 text-rose-500" />
+                  <Sparkles className="w-5 h-5 text-accent" />
                 </div>
 
                 {!selectedService ? (
@@ -550,13 +552,13 @@ export default function BookPage() {
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-ink-muted">Время</span>
-                      <span className="font-mono-num font-semibold text-rose-700">
+                      <span className="font-mono-num font-semibold text-accent-strong">
                         {slot ? ruDateTime(slot) : 'Не выбрано'}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-rose-100">
+                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
                       <span className="font-semibold text-ink-soft">Итого</span>
-                      <span className="text-lg font-bold font-mono-num text-[#241322]">
+                      <span className="text-lg font-bold font-mono-num text-ink">
                         {money(selectedService.price)}
                       </span>
                     </div>
@@ -568,7 +570,7 @@ export default function BookPage() {
                     ref={formRef}
                     id="booking-form"
                     onSubmit={submit}
-                    className="space-y-4 pt-2 border-t border-rose-100 scroll-mt-24"
+                    className="space-y-4 pt-2 border-t border-line scroll-mt-24"
                   >
                     <Field label="Ваше имя">
                       <div className="relative">
@@ -624,8 +626,8 @@ export default function BookPage() {
 
         {/* Studio Atmosphere Visual Section */}
         <section id="studio" className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-          <div className="rounded-3xl overflow-hidden bg-white border border-rose-100 shadow-sm grid grid-cols-1 sm:grid-cols-2">
-            <div className="relative min-h-[200px] bg-rose-50">
+          <div className="rounded-3xl overflow-hidden bg-surface border border-line shadow-sm grid grid-cols-1 sm:grid-cols-2">
+            <div className="relative min-h-[200px] bg-accent-soft">
               <img
                 src={salonInterior1200}
                 srcSet={`${salonInterior600} 600w, ${salonInterior1200} 1200w`}
@@ -640,12 +642,12 @@ export default function BookPage() {
               />
             </div>
             <div className="p-6 flex flex-col justify-center space-y-2">
-              <h3 className="font-display text-2xl font-bold text-[#241322]">Уютная атмосфера</h3>
+              <h3 className="font-display text-2xl font-bold text-ink">Уютная атмосфера</h3>
               <p className="text-xs sm:text-sm text-ink-soft leading-relaxed">
                 Комфортные кресла, стерильные инструменты по СанПиН и тёплый приём для каждого гостя.
               </p>
               {config.salon_address && (
-                <div className="pt-2 flex items-center gap-1.5 text-xs font-semibold text-rose-700">
+                <div className="pt-2 flex items-center gap-1.5 text-xs font-semibold text-accent-strong">
                   <MapPin className="w-3.5 h-3.5" />
                   <span>{config.salon_address}</span>
                 </div>
@@ -653,7 +655,7 @@ export default function BookPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl overflow-hidden bg-white border border-rose-100 shadow-sm grid grid-cols-1 sm:grid-cols-2">
+          <div className="rounded-3xl overflow-hidden bg-surface border border-line shadow-sm grid grid-cols-1 sm:grid-cols-2">
             <div className="relative min-h-[200px] bg-amber-50">
               <img
                 src={salonPalette1200}
@@ -669,11 +671,11 @@ export default function BookPage() {
               />
             </div>
             <div className="p-6 flex flex-col justify-center space-y-2">
-              <h3 className="font-display text-2xl font-bold text-[#241322]">Богатая палитра</h3>
+              <h3 className="font-display text-2xl font-bold text-ink">Богатая палитра</h3>
               <p className="text-xs sm:text-sm text-ink-soft leading-relaxed">
                 Сотни оттенков от нежного нюда и жемчужной втирки до глубокого ягодного и изумрудного.
               </p>
-              <div className="pt-2 flex items-center gap-1.5 text-xs font-semibold text-fuchsia-700">
+              <div className="pt-2 flex items-center gap-1.5 text-xs font-semibold text-accent-strong">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>Запись открыта на {config.booking_horizon_days} дней вперёд</span>
               </div>
@@ -684,7 +686,7 @@ export default function BookPage() {
 
       {/* Мобильная панель с выбранным слотом: форма записи на телефоне ниже, чем кажется */}
       {slot && selectedService && !done && !formVisible && (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t hairline px-4 pt-3 pb-safe-nav shadow-[0_-8px_24px_-16px_rgba(35,17,32,0.45)]">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t hairline px-4 pt-3 pb-safe-nav shadow-[0_-8px_24px_-16px_rgba(35,17,32,0.45)]">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-bold text-ink truncate">{selectedService.name}</p>
@@ -699,9 +701,9 @@ export default function BookPage() {
         </div>
       )}
 
-      <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-8 border-t border-rose-100 flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
+      <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-8 border-t border-line flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
         <span>{config.salon_name} · Онлайн-запись клиентов</span>
-        <Link to="/login" className="hover:text-rose-700 transition-colors">
+        <Link to="/login" className="hover:text-accent-strong transition-colors">
           Вход для мастера
         </Link>
       </footer>

@@ -108,7 +108,7 @@ export default function SettingsPage() {
       />
 
       {/* Online Booking Link */}
-      <div className="card p-5 sm:p-6 space-y-3 border-rose-200/80 bg-gradient-to-br from-rose-50/70 via-white to-fuchsia-50/50">
+      <div className="card p-5 sm:p-6 space-y-3 border-line-strong bg-surface-2">
         <h2 className="text-[15px] font-bold text-ink">Ссылка для онлайн-записи клиентов</h2>
         <p className="text-xs text-ink-soft max-w-2xl">
           Клиенты видят только актуальные будущие свободные окна в вашем часовом поясе и не могут записаться на прошедшее время.
@@ -203,7 +203,7 @@ export default function SettingsPage() {
                   className={`w-11 h-10 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                     active
                       ? 'brand-gradient text-white border-transparent shadow-[0_6px_14px_-8px_rgba(225,29,72,0.8)]'
-                      : 'bg-white text-ink-muted border-[#e9d3dd] hover:bg-rose-50 hover:text-ink'
+                      : 'bg-surface text-ink-muted border-line-strong hover:bg-accent-soft hover:text-ink'
                   }`}
                 >
                   {d}
@@ -245,7 +245,7 @@ export default function SettingsPage() {
       {/* Password */}
       <div className="card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Lock className="w-4 h-4 text-rose-600" />
+          <Lock className="w-4 h-4 text-accent" />
           <h2 className="text-[15px] font-bold text-ink">Безопасность</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

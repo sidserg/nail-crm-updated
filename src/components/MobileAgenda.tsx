@@ -82,14 +82,14 @@ export function MobileAgenda({
                 active
                   ? 'brand-gradient border-transparent text-white shadow-[0_8px_20px_-12px_rgba(225,29,72,0.9)]'
                   : isToday
-                    ? 'bg-white border-rose-300 text-rose-700'
-                    : 'bg-white border-[#e9d3dd] text-ink'
+                    ? 'bg-surface border-line-strong text-accent-strong'
+                    : 'bg-surface border-line-strong text-ink'
               }`}
               aria-pressed={active}
             >
               <span
                 className={`text-[10px] font-semibold uppercase tracking-wide ${
-                  active ? 'text-rose-50' : 'text-ink-muted'
+                  active ? 'text-white' : 'text-ink-muted'
                 }`}
               >
                 {WEEKDAYS[weekdayIdx(d)]}
@@ -97,7 +97,7 @@ export function MobileAgenda({
               <span className="font-mono-num text-base font-bold leading-none">{d.slice(8, 10)}</span>
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  count > 0 ? (active ? 'bg-white' : 'bg-rose-500') : 'bg-transparent'
+                  count > 0 ? (active ? 'bg-surface' : 'bg-accent-soft0') : 'bg-transparent'
                 }`}
                 aria-hidden="true"
               />
@@ -127,7 +127,7 @@ export function MobileAgenda({
       {/* Agenda list */}
       {items.length === 0 ? (
         <div className="card-flat border-dashed p-6 text-center space-y-3">
-          <CalendarPlus className="w-7 h-7 text-rose-400 mx-auto" />
+          <CalendarPlus className="w-7 h-7 text-accent/60 mx-auto" />
           <p className="text-sm text-ink-muted">
             На {parseDate(selectedDay).getDate()} {monthWord(selectedDay)} записей нет
           </p>
@@ -145,7 +145,7 @@ export function MobileAgenda({
                   <button
                     type="button"
                     onClick={() => onOpenBlock(b)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-slate-100/80 border border-slate-300/70 text-left"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-neutral-soft border border-slate-300/70 text-left"
                   >
                     <span className="font-mono-num text-[11px] font-bold text-slate-600 w-[74px] shrink-0">
                       {b.start_at.slice(11, 16)}–{b.end_at.slice(11, 16)}
@@ -170,8 +170,8 @@ export function MobileAgenda({
                 <button
                   type="button"
                   onClick={() => onOpenAppt(a)}
-                  className={`w-full flex items-stretch gap-3 rounded-2xl border bg-white text-left transition-shadow active:scale-[0.995] ${
-                    isCancelled ? 'opacity-65 border-slate-200' : 'border-[#f3e4ea] shadow-[0_1px_2px_rgba(35,17,32,0.04)]'
+                  className={`w-full flex items-stretch gap-3 rounded-2xl border bg-surface text-left transition-shadow active:scale-[0.995] ${
+                    isCancelled ? 'opacity-65 border-slate-200' : 'border-line shadow-[0_1px_2px_rgba(35,17,32,0.04)]'
                   }`}
                 >
                   <span
@@ -192,7 +192,7 @@ export function MobileAgenda({
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-1.5 min-w-0">
                         <span className="text-[13px] font-bold text-ink truncate">{a.client.name}</span>
-                        {a.source === 'online' && <Globe className="w-3 h-3 text-fuchsia-600 shrink-0" />}
+                        {a.source === 'online' && <Globe className="w-3 h-3 text-accent shrink-0" />}
                         {a.client_confirmed && (
                           <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                         )}

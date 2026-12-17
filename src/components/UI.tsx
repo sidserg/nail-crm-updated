@@ -33,12 +33,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all ${
               t.type === 'err'
-                ? 'bg-rose-950 text-rose-50 border-rose-800'
-                : 'bg-[#2d122b] text-rose-50 border-rose-500/30'
+                ? 'bg-[#2b1512] text-white border-[#5a2a1f]'
+                : 'bg-[#2d122b] text-white border-[#7a2f4f]'
             }`}
           >
             {t.type === 'err' ? (
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[#fda4af] shrink-0" />
             ) : (
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             )}
@@ -124,18 +124,18 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`bg-white w-full focus:outline-none ${
+        className={`bg-surface w-full focus:outline-none ${
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
-        } rounded-t-3xl sm:rounded-2xl shadow-[0_30px_80px_-40px_rgba(35,17,32,0.5)] border border-[#f0e2e8] max-h-[92vh] overflow-y-auto p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]`}
+        } rounded-t-3xl sm:rounded-2xl shadow-[0_30px_80px_-40px_rgba(35,17,32,0.5)] border border-line max-h-[92vh] overflow-y-auto p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]`}
       >
-        <div className="sm:hidden w-10 h-1 rounded-full bg-rose-200 mx-auto -mt-1 mb-3" aria-hidden="true" />
+        <div className="sm:hidden w-10 h-1 rounded-full bg-line-strong mx-auto -mt-1 mb-3" aria-hidden="true" />
         <div className="flex items-center justify-between gap-4 pb-4 mb-4 border-b hairline">
           <h3 className="text-[17px] font-bold text-ink">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-rose-50 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-accent-soft transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -149,7 +149,7 @@ export function Modal({
 export function Spinner() {
   return (
     <div className="flex items-center justify-center py-8">
-      <div className="w-7 h-7 rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin" />
+      <div className="w-7 h-7 rounded-full border-3 border-line-strong border-t-rose-600 animate-spin" />
     </div>
   );
 }
@@ -157,7 +157,7 @@ export function Spinner() {
 export function PageLoading() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[260px] gap-3">
-      <div className="w-8 h-8 rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin" />
+      <div className="w-8 h-8 rounded-full border-3 border-line-strong border-t-rose-600 animate-spin" />
       <span className="text-xs font-medium text-ink-muted">Загрузка данных…</span>
     </div>
   );
@@ -171,7 +171,7 @@ export function Empty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-10 px-6 rounded-2xl bg-rose-50/40 border border-dashed border-rose-200">
+    <div className="flex flex-col items-center justify-center text-center py-10 px-6 rounded-2xl bg-accent-soft border border-dashed border-line-strong">
       <p className="text-[13px] text-ink-soft max-w-md">{children}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -199,7 +199,7 @@ export function Field({
 export function StatusLabel({ status }: { status: string }) {
   const meta = STATUS_META[status] || {
     label: status,
-    bg: 'bg-slate-100',
+    bg: 'bg-neutral-soft',
     text: 'text-slate-700',
     border: 'border-slate-200',
   };
@@ -214,19 +214,19 @@ export function StatusLabel({ status }: { status: string }) {
 }
 
 export const INPUT_CLS =
-  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#e9d3dd] text-sm text-ink placeholder:text-ink-muted/70 hover:border-[#ddbfcd] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-colors';
+  'w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted/70 hover:border-line-strong focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors';
 
 export const BTN_PRIMARY =
   'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl brand-gradient hover:brightness-[1.08] text-white text-sm font-semibold shadow-[0_6px_16px_-8px_rgba(225,29,72,0.7)] hover:shadow-[0_10px_22px_-10px_rgba(225,29,72,0.75)] active:scale-[0.99] disabled:opacity-45 disabled:pointer-events-none disabled:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer';
 
 export const BTN_SECONDARY =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-[#7a1533] border border-[#e9d3dd] hover:border-rose-300 text-sm font-semibold active:scale-[0.99] disabled:opacity-45 disabled:pointer-events-none transition-all whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface hover:bg-accent-soft text-accent-strong border border-line-strong hover:border-line-strong text-sm font-semibold active:scale-[0.99] disabled:opacity-45 disabled:pointer-events-none transition-all whitespace-nowrap shrink-0 cursor-pointer';
 
 export const BTN_GHOST =
-  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-ink-soft hover:text-ink hover:bg-rose-100/60 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-ink-soft hover:text-ink hover:bg-accent-soft-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
 
 export const BTN_DANGER =
-  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-red-50 text-red-700 border border-red-200 hover:border-red-300 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-surface hover:bg-red-50 text-red-700 border border-red-200 hover:border-red-300 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer';
 
 // ==================== Layout & Metric Primitives ====================
 
@@ -254,10 +254,14 @@ export function PageHeader({
 type StatTone = 'neutral' | 'brand' | 'success' | 'violet';
 
 const STAT_TONES: Record<StatTone, { chip: string; value: string; rule: string }> = {
-  neutral: { chip: 'bg-rose-50 text-[#9f1239]', value: 'text-ink', rule: 'bg-[#f3e4ea]' },
-  brand: { chip: 'bg-rose-50 text-rose-600', value: 'text-rose-700', rule: 'bg-rose-500' },
+  neutral: { chip: 'bg-accent-soft text-accent-strong', value: 'text-ink', rule: 'bg-line-strong' },
+  brand: { chip: 'bg-accent-soft text-accent', value: 'text-accent-strong', rule: 'bg-accent' },
   success: { chip: 'bg-emerald-50 text-emerald-600', value: 'text-emerald-700', rule: 'bg-emerald-500' },
-  violet: { chip: 'bg-fuchsia-50 text-fuchsia-600', value: 'text-fuchsia-700', rule: 'bg-fuchsia-500' },
+  violet: {
+    chip: 'bg-secondary-soft text-secondary-strong',
+    value: 'text-secondary-strong',
+    rule: 'bg-secondary',
+  },
 };
 
 /**
@@ -340,7 +344,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-[#e9d3dd]"
+      className="inline-flex items-center gap-1 p-1 rounded-xl bg-surface border border-line-strong"
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -352,7 +356,7 @@ export function Segmented<T extends string>({
             type="button"
             onClick={() => onChange(o.value)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              active ? 'brand-gradient text-white shadow-sm' : 'text-ink-soft hover:bg-rose-50'
+              active ? 'brand-gradient text-white shadow-sm' : 'text-ink-soft hover:bg-accent-soft'
             }`}
           >
             {o.label}
@@ -365,7 +369,7 @@ export function Segmented<T extends string>({
 
 // ==================== Skeleton Loaders ====================
 
-const SHIMMER = 'animate-pulse rounded bg-rose-200/50';
+const SHIMMER = 'animate-pulse rounded bg-skeleton';
 
 /** Скелетон полосы метрик — повторяет StatCard */
 export function SkeletonStats({ count = 4, className = '' }: { count?: number; className?: string }) {
@@ -416,7 +420,7 @@ export function SkeletonCalendar() {
   return (
     <div className="card overflow-hidden">
       <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b hairline">
-        <div className="bg-rose-50/30" />
+        <div className="bg-accent-soft" />
         {Array.from({ length: 7 }).map((_, i) => (
           <div key={i} className="px-3 py-3 space-y-1.5">
             <div className={`h-2 w-6 mx-auto ${SHIMMER}`} />
@@ -431,7 +435,7 @@ export function SkeletonCalendar() {
               {row % 2 === 0 && <div className={`h-2.5 w-8 ${SHIMMER}`} />}
             </div>
             {Array.from({ length: 7 }).map((_, col) => (
-              <div key={col} className="h-12 border-b border-[#f6eaef] border-r last:border-r-0 relative">
+              <div key={col} className="h-12 border-b border-line border-r last:border-r-0 relative">
                 {(row + col) % 4 === 0 && row % 2 === 1 && (
                   <div className={`absolute inset-x-1 top-1 h-9 ${SHIMMER}`} />
                 )}
@@ -455,8 +459,8 @@ export function SkeletonList({ count = 3, className = '' }: { count?: number; cl
     <div className={`space-y-4 ${className}`}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="animate-pulse">
-          <div className="h-4 bg-rose-200/60 rounded w-3/4 mb-2" />
-          <div className="h-3 bg-rose-200/60 rounded w-1/2" />
+          <div className="h-4 bg-skeleton rounded w-3/4 mb-2" />
+          <div className="h-3 bg-skeleton rounded w-1/2" />
         </div>
       ))}
     </div>
@@ -471,11 +475,11 @@ export function SkeletonClientList({ count = 5 }: { count?: number }) {
     <div className="space-y-3">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="animate-pulse">
-          <div className="flex items-center gap-3 p-4 bg-rose-50/50 rounded-2xl border border-rose-100">
-            <div className="w-10 h-10 rounded-xl bg-rose-200/60" />
+          <div className="flex items-center gap-3 p-4 bg-accent-soft rounded-2xl border border-line">
+            <div className="w-10 h-10 rounded-xl bg-skeleton" />
             <div className="flex-1 space-y-1.5">
-              <div className="h-4 bg-rose-200/60 rounded w-2/3" />
-              <div className="h-3 bg-rose-200/60 rounded w-1/3" />
+              <div className="h-4 bg-skeleton rounded w-2/3" />
+              <div className="h-3 bg-skeleton rounded w-1/3" />
             </div>
           </div>
         </div>
@@ -531,16 +535,16 @@ export function SkeletonHeatmap({ rows = 5 }: { rows?: number }) {
  */
 export function SkeletonAnalyticsTable({ rows = 7 }: { rows?: number }) {
   return (
-    <div className="rounded-3xl bg-white border border-rose-100 p-6">
-      <div className="h-4 bg-rose-200/60 rounded w-1/4 mb-4" />
+    <div className="rounded-3xl bg-surface border border-line p-6">
+      <div className="h-4 bg-skeleton rounded w-1/4 mb-4" />
       <div className="divide-y divide-rose-100">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="py-3 flex items-center justify-between gap-4 animate-pulse">
             <div className="space-y-1">
-              <div className="h-4 bg-rose-200/60 rounded w-32" />
-              <div className="h-3 bg-rose-200/60 rounded w-20" />
+              <div className="h-4 bg-skeleton rounded w-32" />
+              <div className="h-3 bg-skeleton rounded w-20" />
             </div>
-            <div className="w-16 h-4 bg-rose-200/60 rounded" />
+            <div className="w-16 h-4 bg-skeleton rounded" />
           </div>
         ))}
       </div>
@@ -570,7 +574,7 @@ export function LazyImage({
   alt,
   placeholderSrc,
   className = '',
-  loadingClassName = 'bg-rose-100 animate-pulse',
+  loadingClassName = 'bg-accent-soft-2 animate-pulse',
   loadedClassName = '',
   onLoad,
   ...props
@@ -646,7 +650,7 @@ export function LazyImageSkeleton({
         }`}
         onLoad={() => setLoaded(true)}
       />
-      {!loaded && <div className="absolute inset-0 bg-rose-100 animate-pulse" />}
+      {!loaded && <div className="absolute inset-0 bg-accent-soft-2 animate-pulse" />}
     </div>
   );
 }
