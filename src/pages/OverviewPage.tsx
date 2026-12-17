@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api';
-import { Empty, PageHeader, SkeletonChart, StatCard, useToast } from '../components/UI';
+import { Empty, PageHeader, SkeletonChart, SkeletonHeatmap, SkeletonStats, StatCard, useToast } from '../components/UI';
 import { pad, WEEKDAYS } from '../lib/utils';
 
 const MONTHS_NOM = [
@@ -132,7 +132,8 @@ export default function OverviewPage() {
       />
 
       {/* Month KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5">
+      {loading && <SkeletonStats count={3} />}
+      <div className={`grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5 ${loading ? 'hidden' : ''}`}>
         <StatCard label="Активных записей" value={total} tone="brand" />
         <StatCard label="Рабочих дней с записями" value={busyDays} tone="neutral" />
         <StatCard
@@ -148,9 +149,9 @@ export default function OverviewPage() {
         />
       </div>
 
-      <div className="card p-4 sm:p-6">
+      <div className={loading ? '' : 'card p-4 sm:p-6'}>
         {loading ? (
-          <SkeletonChart rows={5} />
+          <SkeletonHeatmap rows={5} />
         ) : error ? (
           <Empty>{error}</Empty>
         ) : (

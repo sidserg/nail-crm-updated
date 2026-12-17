@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Check, Clock, MapPin, Phone, Sparkles, User, ArrowRight } from 'lucide-react';
 import { api } from '../lib/api';
@@ -70,6 +70,28 @@ export default function BookPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<BookConfirmation | null>(null);
   const [clockTick, setClockTick] = useState(0);
+  // Мобильная нижняя панель: показываем, пока форма записи не видна на экране
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [formVisible, setFormVisible] = useState(false);
+
+  useEffect(() => {
+    const el = formRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => setFormVisible(entry.isIntersecting),
+      { rootMargin: '-25% 0px -35% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [slot]);
+
+  const goToForm = () => {
+    const el = formRef.current;
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const input = el.querySelector('input');
+    window.setTimeout(() => input?.focus({ preventScroll: true }), 380);
+  };
 
   useEffect(() => {
     api<PublicConfig>('/public/config')
@@ -222,7 +244,10 @@ export default function BookPage() {
         </div>
       </header>
 
-      <main id="top" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+      <main
+        id="top"
+        className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10 pb-28 lg:pb-10"
+      >
         {/* Editorial Split Hero */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch rounded-3xl overflow-hidden bg-white border border-rose-100 shadow-[0_14px_40px_rgba(157,23,77,0.08)]">
           <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-white via-rose-50/40 to-amber-50/30">
@@ -539,7 +564,12 @@ export default function BookPage() {
                 )}
 
                 {slot && (
-                  <form onSubmit={submit} className="space-y-4 pt-2 border-t border-rose-100">
+                  <form
+                    ref={formRef}
+                    id="booking-form"
+                    onSubmit={submit}
+                    className="space-y-4 pt-2 border-t border-rose-100 scroll-mt-24"
+                  >
                     <Field label="Ваше имя">
                       <div className="relative">
                         <User className="w-4 h-4 text-ink-muted/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -651,6 +681,23 @@ export default function BookPage() {
           </div>
         </section>
       </main>
+
+      {/* Мобильная панель с выбранным слотом: форма записи на телефоне ниже, чем кажется */}
+      {slot && selectedService && !done && !formVisible && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t hairline px-4 pt-3 pb-safe-nav shadow-[0_-8px_24px_-16px_rgba(35,17,32,0.45)]">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-bold text-ink truncate">{selectedService.name}</p>
+              <p className="text-[11px] text-ink-muted font-mono-num truncate">
+                {ruDateTime(slot)} · {money(selectedService.price)}
+              </p>
+            </div>
+            <button type="button" onClick={goToForm} className={`${BTN_PRIMARY} !py-2.5 shrink-0`}>
+              Оформить
+            </button>
+          </div>
+        </div>
+      )}
 
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-8 border-t border-rose-100 flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
         <span>{config.salon_name} · Онлайн-запись клиентов</span>

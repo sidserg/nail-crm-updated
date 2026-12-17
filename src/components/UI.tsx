@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { STATUS_META } from '../lib/utils';
 
@@ -61,15 +61,53 @@ export function Modal({
   children: React.ReactNode;
   wide?: boolean;
 }) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+
+    const focusable = () => {
+      const root = panelRef.current;
+      if (!root) return [] as HTMLElement[];
+      return Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
     };
+
+    // Фокусируем сам диалог: автофокус на первом поле открывал,
+    // например, выпадающий список клиентов поверх формы.
+    panelRef.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      // Удерживаем фокус внутри диалога
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (!e.shiftKey && activeEl === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && (activeEl === first || !panelRef.current?.contains(activeEl))) {
+        e.preventDefault();
+        last.focus();
+      }
+    };
+
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      restoreFocusRef.current?.focus?.();
     };
   }, [onClose]);
 
@@ -84,7 +122,9 @@ export function Modal({
       }}
     >
       <div
-        className={`bg-white w-full ${
+        ref={panelRef}
+        tabIndex={-1}
+        className={`bg-white w-full focus:outline-none ${
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
         } rounded-t-3xl sm:rounded-2xl shadow-[0_30px_80px_-40px_rgba(35,17,32,0.5)] border border-[#f0e2e8] max-h-[92vh] overflow-y-auto p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]`}
       >
@@ -325,6 +365,86 @@ export function Segmented<T extends string>({
 
 // ==================== Skeleton Loaders ====================
 
+const SHIMMER = 'animate-pulse rounded bg-rose-200/50';
+
+/** Скелетон полосы метрик — повторяет StatCard */
+export function SkeletonStats({ count = 4, className = '' }: { count?: number; className?: string }) {
+  // классы перечислены статически: Tailwind не собирает динамические строки
+  const cols = count > 3 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2 md:grid-cols-3';
+  return (
+    <div className={`grid ${cols} gap-2.5 sm:gap-3 ${className}`}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="card px-4 py-3.5 space-y-2">
+          <div className={`h-2.5 w-2/3 ${SHIMMER}`} />
+          <div className={`h-5 w-1/2 ${SHIMMER}`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Скелетон мобильного списка записей */
+export function SkeletonAgenda({ count = 4 }: { count?: number }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className={`w-[52px] h-[62px] rounded-2xl ${SHIMMER}`} />
+        ))}
+      </div>
+      <div className="space-y-2">
+        {Array.from({ length: count }).map((_, i) => (
+          <div key={i} className="card p-3 flex items-center gap-3">
+            <div className="w-[62px] space-y-1.5">
+              <div className={`h-3 w-full ${SHIMMER}`} />
+              <div className={`h-2 w-2/3 ${SHIMMER}`} />
+            </div>
+            <div className="flex-1 space-y-1.5">
+              <div className={`h-3.5 w-2/3 ${SHIMMER}`} />
+              <div className={`h-2.5 w-1/2 ${SHIMMER}`} />
+            </div>
+            <div className={`h-3.5 w-12 ${SHIMMER}`} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Скелетон недельной сетки календаря */
+export function SkeletonCalendar() {
+  return (
+    <div className="card overflow-hidden">
+      <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b hairline">
+        <div className="bg-rose-50/30" />
+        {Array.from({ length: 7 }).map((_, i) => (
+          <div key={i} className="px-3 py-3 space-y-1.5">
+            <div className={`h-2 w-6 mx-auto ${SHIMMER}`} />
+            <div className={`h-4 w-8 mx-auto ${SHIMMER}`} />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-[60px_repeat(7,1fr)]">
+        {Array.from({ length: 10 }).map((_, row) => (
+          <React.Fragment key={row}>
+            <div className="border-r hairline h-12 flex justify-end pr-2 pt-1.5">
+              {row % 2 === 0 && <div className={`h-2.5 w-8 ${SHIMMER}`} />}
+            </div>
+            {Array.from({ length: 7 }).map((_, col) => (
+              <div key={col} className="h-12 border-b border-[#f6eaef] border-r last:border-r-0 relative">
+                {(row + col) % 4 === 0 && row % 2 === 1 && (
+                  <div className={`absolute inset-x-1 top-1 h-9 ${SHIMMER}`} />
+                )}
+              </div>
+            ))}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
 /**
  * Общий скелетон для загрузки списков
  * @param count - количество элементов для отображения
@@ -364,21 +484,44 @@ export function SkeletonClientList({ count = 5 }: { count?: number }) {
   );
 }
 
-/**
- * Скелетон для графиков и статистики
- */
+/** Скелетон графика: ось Y, сетка и столбики — как у настоящей диаграммы */
 export function SkeletonChart({ rows = 5 }: { rows?: number }) {
+  const heights = [46, 62, 38, 74, 55, 83, 44, 68, 30, 58];
   return (
-    <div className="rounded-3xl bg-white border border-rose-100 p-6">
-      <div className="h-5 bg-rose-200/60 rounded w-1/3 mb-4" />
-      <div className="space-y-3">
-        {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3">
-            <div className="w-24 h-3 bg-rose-200/60 rounded" />
-            <div className="flex-1 h-3 bg-rose-200/60 rounded" />
-          </div>
+    <div className="card p-5 sm:p-6">
+      <div className={`h-4 w-1/4 ${SHIMMER} mb-5`} />
+      <div className="flex gap-3">
+        <div className="w-10 shrink-0 flex flex-col justify-between py-1">
+          {Array.from({ length: rows }).map((_, i) => (
+            <div key={i} className={`h-2 w-8 ${SHIMMER}`} />
+          ))}
+        </div>
+        <div className="flex-1 flex items-end gap-1.5 h-44">
+          {heights.map((h, i) => (
+            <div key={i} className={`flex-1 ${SHIMMER}`} style={{ height: `${h}%` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Скелетон тепловой карты месяца */
+export function SkeletonHeatmap({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="card p-4 sm:p-6 space-y-3">
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+        {Array.from({ length: 7 }).map((_, i) => (
+          <div key={i} className={`h-2.5 w-6 mx-auto ${SHIMMER}`} />
         ))}
       </div>
+      {Array.from({ length: rows }).map((_, row) => (
+        <div key={row} className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {Array.from({ length: 7 }).map((_, col) => (
+            <div key={col} className={`h-14 sm:h-[74px] rounded-xl ${SHIMMER}`} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

@@ -11,12 +11,15 @@ import {
   Field,
   INPUT_CLS,
   Modal,
-  SkeletonList,
+  SkeletonAgenda,
+  SkeletonCalendar,
+  SkeletonStats,
   StatCard,
   useToast,
 } from '../components/UI';
 import { MobileAgenda } from '../components/MobileAgenda';
 import { useIsMobile } from '../lib/useMediaQuery';
+import { DateField } from '../components/DateField';
 import {
   addDays,
   AppointmentItem,
@@ -504,11 +507,10 @@ function BookingModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Дата">
-            <input
-              className={INPUT_CLS}
-              type="date"
+            <DateField
+              ariaLabel="Дата записи"
               value={dateLocal}
-              onChange={(e) => e.target.value && setDateLocal(e.target.value)}
+              onChange={(iso) => iso && setDateLocal(iso)}
             />
           </Field>
           <Field label="Начало">
@@ -882,12 +884,13 @@ export default function CalendarPage() {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <input
-                className={`${INPUT_CLS} !w-auto font-mono-num`}
-                type="date"
-                value={dayStr}
-                onChange={(e) => e.target.value && setDayStr(e.target.value)}
-              />
+              <div className="w-[136px]">
+                <DateField
+                  ariaLabel="Выбранный день"
+                  value={dayStr}
+                  onChange={(iso) => iso && setDayStr(iso)}
+                />
+              </div>
               <button
                 type="button"
                 className="w-10 h-10 rounded-xl bg-white border border-[#e9d3dd] flex items-center justify-center text-ink-soft hover:bg-rose-50 transition-colors cursor-pointer"
@@ -919,19 +922,27 @@ export default function CalendarPage() {
       </div>
 
       {/* Summary Metrics — на всех экранах сверху, 2 колонки на мобильных */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
-        <MetricsCards
-          viewMode={metricsView}
-          activeCount={isMobile ? metricActive.length : active.length}
-          plannedSum={isMobile ? metricPlannedSum : plannedSum}
-          doneSum={isMobile ? metricDoneSum : doneSum}
-          loadPct={isMobile ? metricLoadPct : loadPct}
-        />
-      </div>
+      {appts === null ? (
+        <SkeletonStats count={4} />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+          <MetricsCards
+            viewMode={metricsView}
+            activeCount={isMobile ? metricActive.length : active.length}
+            plannedSum={isMobile ? metricPlannedSum : plannedSum}
+            doneSum={isMobile ? metricDoneSum : doneSum}
+            loadPct={isMobile ? metricLoadPct : loadPct}
+          />
+        </div>
+      )}
 
       {/* Calendar Grid */}
       {appts === null ? (
-        <SkeletonList count={3} />
+        isMobile ? (
+          <SkeletonAgenda count={4} />
+        ) : (
+          <SkeletonCalendar />
+        )
       ) : isMobile ? (
         // ===== МОБИЛЬНЫЙ СПИСОК ДНЯ =====
         <MobileAgenda

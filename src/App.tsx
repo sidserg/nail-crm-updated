@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api, getToken, setToken } from './lib/api';
 import { PageLoading, ToastProvider } from './components/UI';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { SettingsContext, useSettings } from './context/SettingsContext';
 import type { SalonSettings } from './lib/utils';
 import BookPage from './pages/BookPage';
@@ -59,6 +60,13 @@ function CrmLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="h-screen studio-mesh flex overflow-hidden">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-white focus:text-ink focus:text-sm focus:font-semibold focus:shadow-lg"
+      >
+        Перейти к содержимому
+      </a>
+
       {/* Rich Plum-Berry Sidebar */}
       <aside className="hidden lg:flex w-[248px] shrink-0 sticky top-0 h-screen sidebar-gradient text-rose-50 flex-col p-3.5 border-r border-black/20">
         <div className="px-1.5 pt-1.5 pb-4 flex items-center gap-3 border-b border-white/10">
@@ -147,7 +155,11 @@ function CrmLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-28 lg:pb-8 overflow-y-auto">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-28 lg:pb-8 overflow-y-auto focus:outline-none"
+        >
           {children}
         </main>
       </div>
@@ -234,14 +246,16 @@ function PrivateRoutes() {
 
 export default function App() {
   return (
-    <ToastProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/book" element={<BookPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/*" element={<PrivateRoutes />} />
-        </Routes>
-      </BrowserRouter>
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/book" element={<BookPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/*" element={<PrivateRoutes />} />
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }

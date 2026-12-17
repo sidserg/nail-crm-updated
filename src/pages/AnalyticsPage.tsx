@@ -12,10 +12,12 @@ import {
   Segmented,
   SkeletonChart,
   SkeletonList,
+  SkeletonStats,
   StatCard,
   useToast,
 } from '../components/UI';
 import { addDays, fmtPhone, money, ruDate, todayStr } from '../lib/utils';
+import { DateField } from '../components/DateField';
 
 interface SummaryData {
   revenue: number;
@@ -255,31 +257,34 @@ export default function AnalyticsPage() {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-md">
         <Field label="С">
-          <input
-            className={`${INPUT_CLS} font-mono-num`}
-            type="date"
+          <DateField
+            ariaLabel="Начало периода"
             value={from}
-            onChange={(e) => {
+            onChange={(iso) => {
+              if (!iso) return;
               setPeriod('custom');
-              setFrom(e.target.value);
+              setFrom(iso);
             }}
           />
         </Field>
         <Field label="По">
-          <input
-            className={`${INPUT_CLS} font-mono-num`}
-            type="date"
+          <DateField
+            ariaLabel="Конец периода"
             value={to}
-            onChange={(e) => {
+            onChange={(iso) => {
+              if (!iso) return;
               setPeriod('custom');
-              setTo(e.target.value);
+              setTo(iso);
             }}
           />
         </Field>
       </div>
 
       {data === null ? (
-        <SkeletonChart rows={5} />
+        <div className="space-y-4">
+          <SkeletonStats count={5} />
+          <SkeletonChart rows={5} />
+        </div>
       ) : (
         <div className="space-y-6">
           {/* KPI Strip */}
@@ -353,11 +358,10 @@ export default function AnalyticsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-2">
                 <Field label="Дата">
-                  <input
-                    className={`${INPUT_CLS} font-mono-num`}
-                    type="date"
+                  <DateField
+                    ariaLabel="Дата расхода"
                     value={expForm.date}
-                    onChange={(e) => setExpForm({ ...expForm, date: e.target.value })}
+                    onChange={(iso) => setExpForm({ ...expForm, date: iso })}
                   />
                 </Field>
               </div>

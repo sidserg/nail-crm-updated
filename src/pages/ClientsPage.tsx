@@ -18,6 +18,7 @@ import {
   useToast,
 } from '../components/UI';
 import { AppointmentItem, ClientItem, fmtPhone, money, pluralRu, ruDateTime } from '../lib/utils';
+import { DateField } from '../components/DateField';
 
 /**
  * Спокойные тональные аватары вместо насыщенных градиентов:
@@ -189,11 +190,11 @@ function ClientModal({
           </div>
 
           <Field label="Дата рождения">
-            <input
-              className={INPUT_CLS}
-              type="date"
-              value={form.birth_date}
-              onChange={(e) => setForm({ ...form, birth_date: e.target.value })}
+            <DateField
+              ariaLabel="Дата рождения клиента"
+              value={form.birth_date || ''}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(iso) => setForm({ ...form, birth_date: iso })}
             />
           </Field>
 
