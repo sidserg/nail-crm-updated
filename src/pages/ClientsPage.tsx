@@ -327,9 +327,34 @@ export default function ClientsPage() {
           <SkeletonClientList count={3} />
         ) : list.length === 0 ? (
           <div className="p-6">
-            <Empty>
-              Клиентов пока нет. Добавьте первого вручную — или они появятся сами после онлайн-записи.
-            </Empty>
+            {q.trim() ? (
+              <Empty
+                action={
+                  <button type="button" className={BTN_SECONDARY} onClick={() => setQ('')}>
+                    Сбросить поиск
+                  </button>
+                }
+              >
+                По запросу «{q.trim()}» никого не нашлось. Проверьте написание имени или номера
+                телефона.
+              </Empty>
+            ) : (
+              <Empty
+                action={
+                  <button
+                    type="button"
+                    className={BTN_PRIMARY}
+                    onClick={() => setSel({ isNew: true })}
+                  >
+                    <Plus className="w-4 h-4" />
+                    Добавить клиента
+                  </button>
+                }
+              >
+                Клиентов пока нет. Добавьте первого вручную — или они появятся сами после
+                онлайн-записи.
+              </Empty>
+            )}
           </div>
         ) : (
           <ul className="divide-y divide-[#f6eaef]">

@@ -34,6 +34,10 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // Dev-сервер слушает все интерфейсы и принимает запросы от preview-хостов
+      // платформы (например, 3000-xxxx.e2b.app), иначе превью отдаёт 403.
+      host: '0.0.0.0',
+      allowedHosts: ['.e2b.app', '.amvera.io'],
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

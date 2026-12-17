@@ -16,9 +16,13 @@ import {
   WEEKDAYS,
   weekdayIdx,
 } from '../lib/utils';
-import salonHeroManicure from '../assets/images/salon_hero_manicure_1795531097987.jpg';
-import salonInterior from '../assets/images/salon_studio_interior_1795531098912.jpg';
-import salonPalette from '../assets/images/salon_nail_palette_1795531098595.jpg';
+// WebP в двух разрешениях: мобильный отдаёт ~22 КБ вместо 659 КБ
+import salonHero800 from '../assets/images/hero-800.webp';
+import salonHero1376 from '../assets/images/hero-1376.webp';
+import salonInterior600 from '../assets/images/interior-600.webp';
+import salonInterior1200 from '../assets/images/interior-1200.webp';
+import salonPalette600 from '../assets/images/palette-600.webp';
+import salonPalette1200 from '../assets/images/palette-1200.webp';
 
 interface PublicConfig {
   salon_name: string;
@@ -261,8 +265,14 @@ export default function BookPage() {
 
           <div className="lg:col-span-6 relative min-h-[260px] lg:min-h-[380px] bg-gradient-to-br from-rose-100 to-fuchsia-100">
             <img
-              src={salonHeroManicure}
+              src={salonHero1376}
+              srcSet={`${salonHero800} 800w, ${salonHero1376} 1376w`}
+              sizes="(max-width: 1023px) 100vw, 590px"
               alt={config.salon_name}
+              width={1376}
+              height={768}
+              fetchPriority="high"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover lg:absolute lg:inset-0"
             />
@@ -587,8 +597,14 @@ export default function BookPage() {
           <div className="rounded-3xl overflow-hidden bg-white border border-rose-100 shadow-sm grid grid-cols-1 sm:grid-cols-2">
             <div className="relative min-h-[200px] bg-rose-50">
               <img
-                src={salonInterior}
-                alt="Интерьер студии"
+                src={salonInterior1200}
+                srcSet={`${salonInterior600} 600w, ${salonInterior1200} 1200w`}
+                sizes="(max-width: 640px) 100vw, 260px"
+                alt="Интерьер студии: кресла, стеллаж с лаками, мягкий свет"
+                width={1200}
+                height={896}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -610,8 +626,14 @@ export default function BookPage() {
           <div className="rounded-3xl overflow-hidden bg-white border border-rose-100 shadow-sm grid grid-cols-1 sm:grid-cols-2">
             <div className="relative min-h-[200px] bg-amber-50">
               <img
-                src={salonPalette}
-                alt="Палитра оттенков"
+                src={salonPalette1200}
+                srcSet={`${salonPalette600} 600w, ${salonPalette1200} 1200w`}
+                sizes="(max-width: 640px) 100vw, 260px"
+                alt="Палитра оттенков лака: нюд, ягодный, изумрудный"
+                width={1200}
+                height={896}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />

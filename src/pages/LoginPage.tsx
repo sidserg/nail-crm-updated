@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { api, setToken } from '../lib/api';
 import { BTN_PRIMARY, BTN_SECONDARY, Field, INPUT_CLS, useToast } from '../components/UI';
-import salonInterior from '../assets/images/salon_studio_interior_1795531098912.jpg';
+import salonInterior600 from '../assets/images/interior-600.webp';
+import salonInterior1200 from '../assets/images/interior-1200.webp';
 
 export default function LoginPage() {
   const [login, setLogin] = useState('');
@@ -48,8 +49,14 @@ export default function LoginPage() {
         {/* Visual Editorial Left Column */}
         <div className="md:col-span-6 relative min-h-[220px] md:min-h-[500px] bg-gradient-to-br from-[#3d1638] to-[#be185d]">
           <img
-            src={salonInterior}
+            src={salonInterior1200}
+            srcSet={`${salonInterior600} 600w, ${salonInterior1200} 1200w`}
+            sizes="(max-width: 767px) 100vw, 448px"
             alt={config?.salon_name || 'Nail Studio'}
+            width={1200}
+            height={896}
+            fetchPriority="high"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover md:absolute md:inset-0"
           />
