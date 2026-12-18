@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-demo
+data
+.git
+.github
+*.log
+.env
+.env.*
+!.env.example
+design-assets
+screens*

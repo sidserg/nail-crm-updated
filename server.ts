@@ -98,13 +98,36 @@ interface StoreData {
 
 // ---------------- Config & Security ----------------
 const PORT = Number(process.env.PORT || 3000);
+const IS_PROD = process.env.NODE_ENV === 'production';
 const TOKEN_SECRET = process.env.JWT_SECRET || 'nail-crm-dev-secret-change-in-prod';
+if (IS_PROD && TOKEN_SECRET === 'nail-crm-dev-secret-change-in-prod') {
+  console.warn(
+    '[warn] JWT_SECRET не задан: используется секрет по умолчанию. ' +
+      'Задайте переменную окружения JWT_SECRET в настройках проекта на Amvera.',
+  );
+}
+/** Демо-данные при первом запуске. Отключить: SEED_DEMO=false */
+const SEED_DEMO = (process.env.SEED_DEMO || 'true').toLowerCase() !== 'false';
+/** Резервные копии файла данных: храним N суток в DATA_DIR/backups. Отключить: BACKUP_DAYS=0 */
+const BACKUP_DAYS = Math.max(0, Number(process.env.BACKUP_DAYS ?? 7) || 0);
 // Data directory resolution order:
 // 1. DATA_DIR — set to /data on Amvera, where the persistent volume is mounted.
 // 2. ./data — local development fallback, keeps `npm run dev` working unchanged.
 // On Amvera the app code lives in /app, which is replaced on every rebuild, so
 // relying on the fallback there would wipe all CRM data on each deploy.
-const DATA_DIR = process.env.DATA_DIR || path.resolve(process.cwd(), 'data');
+function defaultDataDir(): string {
+  // На Amvera данные должны лежать на постоянном томе /data: каталог приложения
+  // пересоздаётся при каждой сборке. Если том примонтирован — используем его даже
+  // без переменной окружения, иначе локальная разработка пишет в ./data.
+  if (process.env.DATA_DIR) return process.env.DATA_DIR;
+  try {
+    fs.accessSync('/data', fs.constants.W_OK);
+    return '/data';
+  } catch {
+    return path.resolve(process.cwd(), 'data');
+  }
+}
+const DATA_DIR = defaultDataDir();
 const DATA_FILE = path.join(DATA_DIR, 'nail-crm.json');
 const BLOCKING_STATUSES = new Set<ApptStatus>(['confirmed', 'completed']);
 const VALID_STATUSES = new Set<ApptStatus>(['confirmed', 'completed', 'cancelled', 'no_show']);
@@ -246,6 +269,31 @@ function ensureDataDir(): void {
     );
     throw err;
   }
+}
+
+/** Магазин без демо-записей: только настройки и администратор. Нужен, когда SEED_DEMO=false. */
+function createEmptyStore(): StoreData {
+  const tz = 'Europe/Moscow';
+  return {
+    nextId: { user: 2, client: 1, service: 1, appointment: 1, expense: 1, timeBlock: 1 },
+    users: [{ id: 1, login: 'admin', passwordHash: hashPassword('admin123') }],
+    clients: [],
+    services: [],
+    appointments: [],
+    expenses: [],
+    timeBlocks: [],
+    settings: {
+      salon_name: 'Мой салон',
+      salon_address: '',
+      work_start: '09:00',
+      work_end: '21:00',
+      slot_step: '30',
+      work_days: '0,1,2,3,4,5',
+      booking_horizon_days: '21',
+      min_lead_minutes: '60',
+      tz,
+    },
+  };
 }
 
 function createInitialStore(): StoreData {
@@ -398,8 +446,11 @@ function loadStore(): StoreData {
 
   if (raw === null) {
     console.log(`No data file at ${DATA_FILE}, seeding a fresh store`);
-    const initial = createInitialStore();
+    const initial = SEED_DEMO ? createInitialStore() : createEmptyStore();
     saveStore(initial);
+    console.log(
+      SEED_DEMO ? 'Демо-данные загружены (SEED_DEMO=false отключает их)' : 'Создана пустая база',
+    );
     return initial;
   }
 
@@ -427,9 +478,42 @@ function loadStore(): StoreData {
   }
 }
 
+let lastBackupAt = 0;
+
+/** Копия файла данных в DATA_DIR/backups, не чаще раза в сутки; старые чистятся. */
+function backupStoreIfDue(): void {
+  if (BACKUP_DAYS === 0) return;
+  const now = Date.now();
+  // Первая запись создаёт файл — копировать ещё нечего.
+  if (!fs.existsSync(DATA_FILE)) return;
+  if (now - lastBackupAt < 24 * 60 * 60 * 1000) return;
+  lastBackupAt = now;
+  try {
+    const dir = path.join(DATA_DIR, 'backups');
+    fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().slice(0, 10);
+    fs.copyFileSync(DATA_FILE, path.join(dir, `nail-crm-${stamp}.json`));
+    const keep = new Set(
+      Array.from({ length: BACKUP_DAYS }, (_, i) =>
+        new Date(now - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      ),
+    );
+    for (const file of fs.readdirSync(dir)) {
+      const day = file.replace(/^nail-crm-/, '').replace(/\.json$/, '');
+      if (!keep.has(day)) fs.rmSync(path.join(dir, file), { force: true });
+    }
+  } catch (err: unknown) {
+    console.error('Резервная копия не создана:', err instanceof Error ? err.message : err);
+  }
+}
+
 function saveStore(data: StoreData): void {
   ensureDataDir();
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf8');
+  backupStoreIfDue();
+  // Пишем во временный файл и переименовываем: обрыв процесса не оставит полусохранённый JSON.
+  const tmp = `${DATA_FILE}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmp, DATA_FILE);
 }
 
 ensureDataDir();
@@ -523,7 +607,16 @@ function enrichAppointment(a: AppointmentRecord) {
 
 // ---------------- Express App & Middleware ----------------
 const app = express();
-app.use(express.json());
+// Amvera терминирует TLS и передаёт запросы через свой прокси: без этого IP клиента
+// в rate-limit будет адресом прокси, а req.protocol — http.
+app.set('trust proxy', 1);
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  next();
+});
+app.use(express.json({ limit: '1mb' }));
 
 // Token Bucket Rate Limiter - smoother handling of burst traffic
 interface TokenBucket {
@@ -594,9 +687,22 @@ function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
   next();
 }
 
-// Health
+// Health: используется балансировщиком Amvera и для проверки после деплоя
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
+  let dataWritable = true;
+  try {
+    ensureDataDir();
+    fs.accessSync(DATA_DIR, fs.constants.W_OK);
+  } catch {
+    dataWritable = false;
+  }
+  res.status(dataWritable ? 200 : 503).json({
+    ok: dataWritable,
+    data: dataWritable ? 'ok' : 'read-only',
+    dataDir: DATA_DIR,
+    uptime: Math.round(process.uptime()),
+    version: process.env.APP_VERSION || 'dev',
+  });
 });
 
 // ---------------- Auth ----------------
@@ -1376,6 +1482,11 @@ app.get('/api/analytics/inactive', requireAuth, (req, res) => {
 
 // ---------------- Project Export ZIP ----------------
 app.get('/api/download-project', (_req, res) => {
+  // Служебная ручка для разработки: на сервере она отдаёт исходники кому угодно.
+  if (IS_PROD) {
+    res.status(404).json({ detail: 'Not found' });
+    return;
+  }
   try {
     const outZip = '/tmp/nail-crm-updated.zip';
     const script = [
@@ -1402,11 +1513,35 @@ app.get('/api/download-project', (_req, res) => {
 });
 
 // ---------------- Vite / Static Serving ----------------
+const IMMUTABLE = /\.(js|css|woff2?|webp|png|jpe?g|svg|ico)$/i;
+
 async function start() {
-  if (process.env.NODE_ENV === 'production') {
+  // Неизвестные /api/* должны отвечать JSON-ошибкой, а не index.html
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ detail: 'Не найдено' });
+  });
+
+  if (IS_PROD) {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+      console.error(`[fatal] Нет сборки фронтенда в ${distDir}. Запустите npm run build.`);
+      process.exit(1);
+    }
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          // Хешированные файлы из assets/ можно кэшировать навсегда,
+          // а index.html — нельзя, иначе после деплоя браузер покажет старую сборку.
+          res.setHeader(
+            'Cache-Control',
+            IMMUTABLE.test(filePath) ? 'public, max-age=31536000, immutable' : 'no-cache',
+          );
+        },
+      }),
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
@@ -1417,10 +1552,20 @@ async function start() {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Nail Studio CRM listening on http://0.0.0.0:${PORT}`);
     console.log(`CRM data file: ${DATA_FILE}`);
+    console.log(`Режим: ${IS_PROD ? 'production' : 'development'}`);
   });
+
+  // Amvera присылает SIGTERM при передеплое: даём завершить текущие ответы.
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.on(signal, () => {
+      console.log(`${signal}: останавливаем сервер`);
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 8000).unref();
+    });
+  }
 }
 
 start();
