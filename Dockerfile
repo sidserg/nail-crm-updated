@@ -22,7 +22,8 @@ ENV NODE_ENV=production \
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json tsconfig.json server.ts ./
+COPY --from=build /app/dist-server ./dist-server
+COPY package.json ./
 
 RUN mkdir -p /data && chown -R node:node /data
 USER node

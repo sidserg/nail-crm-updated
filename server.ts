@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 
 // ---------------- Types ----------------
 interface UserRecord {
@@ -1545,6 +1544,9 @@ async function start() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
+    // Vite нужен только в разработке. Динамический импорт, чтобы в продакшене
+    // его код (и rollup/esbuild внутри) вообще не попадал в память процесса.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

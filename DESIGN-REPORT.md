@@ -211,8 +211,13 @@
   `SEED_DEMO=false` создаёт пустую базу вместо демо, `/api/health` сообщает состояние хранилища,
   служебная ручка `/api/download-project` отключена в продакшене, добавлены базовые security-заголовки,
   `trust proxy` и корректное завершение по `SIGTERM`, кэш-заголовки для хешированных ассетов.
-- `package.json`: `engines: node >= 20`, сборочные пакеты (`vite`, `tailwindcss`, `typescript`, `tsx`)
+- `package.json`: `engines: node >= 20`, сборочные пакеты (`vite`, `tailwindcss`, `typescript`, `tsx`, `esbuild`)
   перенесены в `dependencies` — иначе сборка на сервере может их не увидеть.
+- **Память.** Первый деплой на минимальном тарифе упал с `Insufficient RAM`: прод-процесс
+  запускался через `tsx` и статически импортировал `vite`. Теперь Vite подключается только
+  в dev (`await import('vite')`), а сервер собирается esbuild в `dist-server/server.js` и
+  запускается обычным `node`. Расход: ≈200 МБ → **57–61 МБ** RSS (пустой `node` — 36 МБ,
+  один `import('vite')` — +33 МБ).
 
 Проверено в чистом окружении (`npm ci` → `npm run build` → `NODE_ENV=production npm start`):
 health отдаёт `dataDir`, статика кэшируется на год, `index.html` — без кэша, неизвестные `/api/*`
