@@ -280,3 +280,100 @@ describe('экспорт данных', () => {
     assert.equal(status, 401);
   });
 });
+
+describe('новые возможности: QR, календарь, импорт, восстановление', () => {
+  it('QR-код отдаётся как SVG без авторизации', async () => {
+    const { status, res, text } = await req('/api/public/booking-qr.svg?size=240');
+    assert.equal(status, 200);
+    assert.match(res.headers.get('content-type') || '', /image\/svg\+xml/);
+    assert.ok(text.startsWith('<svg'), 'должен начинаться с тега svg');
+    assert.match(text, /width="240"/);
+    assert.ok((text.match(/<rect/g) || []).length > 20, 'модули QR должны быть нарисованы');
+  });
+
+  it('записи выгружаются в календарь (.ics)', async () => {
+    const { status, res, text } = await req('/api/export/calendar.ics', { token });
+    assert.equal(status, 200);
+    assert.match(res.headers.get('content-type') || '', /text\/calendar/);
+    assert.match(text, /BEGIN:VCALENDAR/);
+    assert.match(text, /BEGIN:VEVENT/);
+    assert.match(text, /SUMMARY:Тестова Анна — Маникюр/);
+    assert.match(text, /DTSTART:\d{8}T\d{6}/);
+    assert.match(text, /^\s/m, 'длинные строки должны переноситься');
+  });
+
+  it('импорт CSV добавляет новых и пропускает дубликаты', async () => {
+    const csv = [
+      'Имя;Телефон;День рождения;Заметки',
+      'Ольга Петрова;8 916 555 11 22;12.04.1992;любит нюд',
+      'Тестова Анна;+7 (999) 000-11-22;;уже в базе',
+      'Строка без телефона;;;',
+    ].join('\n');
+    const { status, json } = await req('/api/import/clients', {
+      method: 'POST',
+      token,
+      body: { csv },
+    });
+    assert.equal(status, 200);
+    assert.equal(json.created, 1);
+    assert.equal(json.duplicates, 1);
+    assert.equal(json.invalid, 1);
+
+    const list = await req('/api/clients', { token });
+    const items = Array.isArray(list.json) ? list.json : list.json.items;
+    const imported = items.find((c) => c.name === 'Ольга Петрова');
+    assert.ok(imported, 'импортированный клиент должен появиться');
+    assert.equal(imported.phone, '79165551122');
+    assert.equal(imported.birth_date, '1992-04-12');
+  });
+
+  it('импорт без данных отвечает 422', async () => {
+    const { status } = await req('/api/import/clients', { method: 'POST', token, body: { csv: '' } });
+    assert.equal(status, 422);
+  });
+
+  it('восстановление заменяет данные и делает страховочную копию', async () => {
+    const snapshotRes = await req('/api/backup/export', { token });
+    const snapshot = snapshotRes.json;
+    const before = snapshot.data.clients.length;
+
+    await req('/api/clients', {
+      method: 'POST',
+      token,
+      body: { name: 'Временный Клиент', phone: '+79991112233' },
+    });
+    const afterAdd = await req('/api/clients', { token });
+    assert.equal((Array.isArray(afterAdd.json) ? afterAdd.json : afterAdd.json.items).length, before + 1);
+
+    const restored = await req('/api/backup/restore', {
+      method: 'POST',
+      token,
+      body: { snapshot },
+    });
+    assert.equal(restored.status, 200);
+    assert.equal(restored.json.counts.clients, before);
+    assert.ok(restored.json.safety_copy, 'должна сохраниться страховочная копия');
+
+    const afterRestore = await req('/api/clients', { token });
+    const items = Array.isArray(afterRestore.json) ? afterRestore.json : afterRestore.json.items;
+    assert.equal(items.length, before);
+    assert.ok(!items.some((c) => c.name === 'Временный Клиент'));
+
+    const safety = fs.readdirSync(DATA_DIR).filter((f) => f.startsWith('nail-crm-before-restore-'));
+    assert.ok(safety.length > 0, 'файл страховочной копии лежит в каталоге данных');
+  });
+
+  it('битый снимок не меняет базу', async () => {
+    const before = await req('/api/clients', { token });
+    const beforeCount = (Array.isArray(before.json) ? before.json : before.json.items).length;
+    const bad = await req('/api/backup/restore', {
+      method: 'POST',
+      token,
+      body: { snapshot: { hello: 'world' } },
+    });
+    assert.equal(bad.status, 422);
+    const after = await req('/api/clients', { token });
+    const afterCount = (Array.isArray(after.json) ? after.json : after.json.items).length;
+    assert.equal(afterCount, beforeCount);
+  });
+});

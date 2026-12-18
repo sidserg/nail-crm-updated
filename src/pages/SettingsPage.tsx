@@ -2,15 +2,20 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  CalendarPlus,
   Copy,
   Database,
   Download,
   ExternalLink,
   FileSpreadsheet,
+  FileUp,
   History,
   Lock,
+  QrCode,
+  RotateCcw,
   Save,
   ShieldCheck,
+  Upload,
 } from 'lucide-react';
 import { api, copyText, downloadFile } from '../lib/api';
 import { useSettings } from '../context/SettingsContext';
@@ -67,6 +72,10 @@ export default function SettingsPage() {
   const [backups, setBackups] = useState<Array<{ name: string; size: number; created_at: string }>>([]);
   const [pwIsDefault, setPwIsDefault] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [csvText, setCsvText] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [qrSize, setQrSize] = useState(220);
 
   const loadBackups = useCallback(async () => {
     try {
@@ -123,6 +132,71 @@ export default function SettingsPage() {
 
   const bookUrl = `${window.location.origin}/book`;
 
+  useEffect(() => {
+    const update = () => setQrSize(window.innerWidth < 480 ? 168 : 220);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const importClients = async () => {
+    if (csvText.trim().length < 3) {
+      toast('Вставьте строки из таблицы или выберите CSV-файл', 'err');
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await api<{
+        created: number;
+        duplicates: number;
+        invalid: number;
+        invalid_samples: string[];
+      }>('/import/clients', { method: 'POST', body: { csv: csvText } });
+      const parts = [`Добавлено: ${res.created}`];
+      if (res.duplicates) parts.push(`уже были: ${res.duplicates}`);
+      if (res.invalid) parts.push(`пропущено: ${res.invalid}`);
+      toast(parts.join(' · '));
+      if (res.created > 0) setCsvText('');
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : 'Не удалось импортировать', 'err');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const readTextFile = (file: File, onDone: (text: string) => void) => {
+    const reader = new FileReader();
+    reader.onload = () => onDone(String(reader.result || ''));
+    reader.onerror = () => toast('Не удалось прочитать файл', 'err');
+    reader.readAsText(file);
+  };
+
+  const restoreFromFile = async (file: File) => {
+    if (!window.confirm('Заменить всех клиентов, записи, услуги и расходы данными из файла? Текущая база будет сохранена как страховочная копия.')) {
+      return;
+    }
+    setRestoring(true);
+    try {
+      const text = await file.text();
+      const snapshot = JSON.parse(text);
+      const res = await api<{ counts: Record<string, number>; safety_copy: string | null }>(
+        '/backup/restore',
+        { method: 'POST', body: { snapshot } },
+      );
+      await refresh();
+      await loadBackups();
+      toast(
+        `Восстановлено: ${res.counts.clients} клиентов, ${res.counts.appointments} записей` +
+          (res.safety_copy ? ' · прежняя база сохранена' : ''),
+      );
+    } catch (e: unknown) {
+      const message = e instanceof SyntaxError ? 'Файл не похож на JSON-снимок' : e instanceof Error ? e.message : 'Не удалось восстановить';
+      toast(message, 'err');
+    } finally {
+      setRestoring(false);
+    }
+  };
+
   const copyLink = async () => {
     const ok = await copyText(bookUrl);
     toast(ok ? 'Ссылка скопирована' : 'Не удалось скопировать', ok ? 'ok' : 'err');
@@ -173,6 +247,51 @@ export default function SettingsPage() {
             Открыть
             <ExternalLink className="w-4 h-4" />
           </Link>
+        </div>
+      </div>
+
+      {/* QR для клиентов */}
+      <div className="card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <QrCode className="w-4 h-4 text-accent" />
+          <h2 className="text-[15px] font-bold text-ink">QR-код на страницу записи</h2>
+        </div>
+        <div className="flex flex-col sm:flex-row items-start gap-5">
+          <img
+            src={`/api/public/booking-qr.svg?size=${qrSize}`}
+            width={qrSize}
+            height={qrSize}
+            alt={`QR-код: ${bookUrl}`}
+            className="rounded-xl border border-line bg-white p-2 shrink-0"
+          />
+          <div className="space-y-3 min-w-0">
+            <p className="text-xs text-ink-soft max-w-md">
+              Распечатайте и поставьте на стойке или приклейте на зеркало: клиент наводит камеру
+              телефона и сразу попадает на страницу записи. Код ведёт на{' '}
+              <span className="font-mono-num text-ink break-all">{bookUrl}</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={BTN_SECONDARY}
+                disabled={downloading !== null}
+                onClick={() =>
+                  download('/public/booking-qr.svg?size=800', 'booking-qr.svg', 'QR-код')
+                }
+              >
+                <Download className="w-4 h-4" />
+                Скачать SVG (для печати)
+              </button>
+              <button type="button" className={BTN_SECONDARY} onClick={copyLink}>
+                <Copy className="w-4 h-4" />
+                Скопировать ссылку
+              </button>
+            </div>
+            <p className="text-[11px] text-ink-muted">
+              Если у проекта появится свой домен, укажите его в переменной <span className="font-mono-num">PUBLIC_URL</span> —
+              QR начнёт вести на новый адрес.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -336,6 +455,15 @@ export default function SettingsPage() {
             <FileSpreadsheet className="w-4 h-4" />
             Расходы (CSV)
           </button>
+          <button
+            type="button"
+            className={BTN_SECONDARY}
+            disabled={downloading !== null}
+            onClick={() => download('/export/calendar.ics', 'nail-crm-appointments.ics', 'Календарь')}
+          >
+            <CalendarPlus className="w-4 h-4" />
+            Записи в календарь (.ics)
+          </button>
         </div>
 
         <div className="pt-1">
@@ -377,6 +505,76 @@ export default function SettingsPage() {
               ))}
             </ul>
           )}
+        </div>
+      </div>
+
+      {/* Import & restore */}
+      <div className="card p-5 sm:p-6 space-y-5">
+        <div className="flex items-center gap-2">
+          <FileUp className="w-4 h-4 text-accent" />
+          <h2 className="text-[15px] font-bold text-ink">Импорт клиентов и восстановление базы</h2>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs text-ink-soft max-w-2xl">
+            <b className="text-ink">Импорт клиентов.</b> Скопируйте колонки из Excel или Google
+            Таблиц (имя, телефон, день рождения, заметки) и вставьте сюда — или выберите файл.
+            Клиенты с уже сохранённым телефоном пропускаются, дубликатов не будет.
+          </p>
+          <textarea
+            className={`${INPUT_CLS} min-h-[96px] font-mono-num text-xs`}
+            placeholder={'Имя;Телефон;День рождения;Заметки\nОльга Петрова;8 916 555 11 22;12.04.1992;любит нюд'}
+            value={csvText}
+            onChange={(e) => setCsvText(e.target.value)}
+            spellCheck={false}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={BTN_PRIMARY}
+              disabled={importing || !csvText.trim()}
+              onClick={importClients}
+            >
+              <Upload className="w-4 h-4" />
+              {importing ? 'Импортируем…' : 'Импортировать клиентов'}
+            </button>
+            <label className={`${BTN_SECONDARY} cursor-pointer`}>
+              <FileUp className="w-4 h-4" />
+              Выбрать CSV-файл
+              <input
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) readTextFile(file, setCsvText);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="pt-4 border-t hairline space-y-2">
+          <p className="text-xs text-ink-soft max-w-2xl">
+            <b className="text-ink">Восстановление.</b> Загрузите JSON-снимок из «Вся база (JSON)»
+            или из папки резервных копий. Клиенты, записи, услуги и расходы заменятся данными из
+            файла, логины и пароли останутся прежними. Текущая база автоматически сохранится рядом.
+          </p>
+          <label className={`${BTN_SECONDARY} ${restoring ? 'opacity-50 pointer-events-none' : ''} cursor-pointer`}>
+            <RotateCcw className="w-4 h-4" />
+            {restoring ? 'Восстанавливаем…' : 'Восстановить из файла JSON'}
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) restoreFromFile(file);
+                e.target.value = '';
+              }}
+            />
+          </label>
         </div>
       </div>
 

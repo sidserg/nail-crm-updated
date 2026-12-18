@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
+import qrcode from 'qrcode-generator';
 import type { NextFunction, Request, Response } from 'express';
 
 // ---------------- Types ----------------
@@ -498,8 +499,9 @@ function backupStoreIfDue(): void {
       ),
     );
     for (const file of fs.readdirSync(dir)) {
-      const day = file.replace(/^nail-crm-/, '').replace(/\.json$/, '');
-      if (!keep.has(day)) fs.rmSync(path.join(dir, file), { force: true });
+      // Трогаем только наши суточные копии: чужие файлы в папке не удаляем.
+      const match = /^nail-crm-(\d{4}-\d{2}-\d{2})\.json$/.exec(file);
+      if (match && !keep.has(match[1])) fs.rmSync(path.join(dir, file), { force: true });
     }
   } catch (err: unknown) {
     console.error('Резервная копия не создана:', err instanceof Error ? err.message : err);
@@ -1755,6 +1757,429 @@ app.get('/api/export/expenses.csv', requireAuth, (req, res) => {
     ...rows,
     ['Итого', '', total, ''],
   ]);
+});
+
+// ---------------- QR-код страницы онлайн-записи ----------------
+/** Базовый адрес для ссылок в QR: PUBLIC_URL из окружения или текущий домен запроса. */
+function publicBaseUrl(req: Request): string {
+  const explicit = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  if (explicit) return explicit;
+  return `${req.protocol}://${req.get('host') || `localhost:${PORT}`}`;
+}
+
+/** SVG собираем сами: нужен только чёрно-белый код, без зависимостей на рендер. */
+function qrSvg(text: string, size: number): string {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const count = qr.getModuleCount();
+  const quiet = 4; // «тихая зона» — по стандарту не меньше 4 модулей
+  const total = count + quiet * 2;
+  const cell = size / total;
+  let rects = '';
+  for (let row = 0; row < count; row += 1) {
+    for (let col = 0; col < count; col += 1) {
+      if (!qr.isDark(row, col)) continue;
+      rects +=
+        `<rect x="${((col + quiet) * cell).toFixed(2)}" y="${((row + quiet) * cell).toFixed(2)}"` +
+        ` width="${cell.toFixed(2)}" height="${cell.toFixed(2)}"/>`;
+    }
+  }
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
+    `viewBox="0 0 ${size} ${size}" role="img" aria-label="QR-код страницы онлайн-записи">` +
+    `<rect width="${size}" height="${size}" fill="#ffffff"/>` +
+    `<g fill="#1a1016">${rects}</g></svg>`
+  );
+}
+
+app.get('/api/public/booking-qr.svg', (req, res) => {
+  const size = Math.min(1200, Math.max(120, Number(req.query.size) || 320));
+  const url = `${publicBaseUrl(req)}/book`;
+  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Content-Disposition', `inline; filename="booking-qr.svg"`);
+  res.send(qrSvg(url, Math.round(size)));
+});
+
+// ---------------- Экспорт записей в календарь (.ics) ----------------
+function icsEscape(text: string): string {
+  return String(text || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+/** Строка iCalendar не длиннее 75 октетов — длинные переносим с пробелом в начале. */
+function icsFold(line: string): string {
+  if (Buffer.byteLength(line, 'utf8') <= 75) return line;
+  const out: string[] = [];
+  let current = '';
+  for (const char of line) {
+    if (Buffer.byteLength(current + char, 'utf8') > 74) {
+      out.push(current);
+      current = ' ' + char;
+    } else {
+      current += char;
+    }
+  }
+  out.push(current);
+  return out.join('\r\n');
+}
+
+function icsStamp(iso: string): string {
+  // «2026-12-18T14:30» → «20261218T143000». Время «плавающее» (без Z):
+  // календарь телефона покажет его в своём часовом поясе, как и ждёт мастер.
+  return iso.replace(/[-:]/g, '').slice(0, 13) + '00';
+}
+
+app.get('/api/export/calendar.ics', requireAuth, (req, res) => {
+  const from = String(req.query.from || '');
+  const to = String(req.query.to || '');
+  const now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Nail Studio CRM//RU',
+    'CALSCALE:GREGORIAN',
+    `X-WR-CALNAME:${icsEscape(store.settings.salon_name || 'Записи')}`,
+  ];
+  for (const a of store.appointments) {
+    if (a.status === 'cancelled') continue;
+    if (from && a.start_at.slice(0, 10) < from) continue;
+    if (to && a.start_at.slice(0, 10) > to) continue;
+    const client = store.clients.find((c) => c.id === a.client_id);
+    const service = store.services.find((sv) => sv.id === a.service_id);
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:appt-${a.id}-${a.start_at.replace(/\D/g, '')}@nail-crm`,
+      `DTSTAMP:${now}`,
+      `DTSTART:${icsStamp(a.start_at)}`,
+      `DTEND:${icsStamp(a.end_at)}`,
+      `SUMMARY:${icsEscape(`${client?.name || 'Клиент'} — ${service?.name || 'Услуга'}`)}`,
+      `DESCRIPTION:${icsEscape(
+        [
+          client?.phone ? `Телефон: ${client.phone}` : '',
+          service ? `Услуга: ${service.name}, ${service.duration_min} мин` : '',
+          `Стоимость: ${a.price} ₽`,
+          a.comment,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      )}`,
+      'STATUS:CONFIRMED',
+      'END:VEVENT',
+    );
+  }
+  lines.push('END:VCALENDAR');
+  const body = lines.map(icsFold).join('\r\n') + '\r\n';
+  res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename*=UTF-8''${encodeURIComponent('nail-crm-appointments.ics')}`,
+  );
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(body);
+});
+
+// ---------------- Импорт клиентов из CSV ----------------
+/** Разбор CSV: кавычки, удвоенные кавычки внутри, точка с запятой или запятая. */
+function parseCsv(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, '');
+  const firstLine = clean.split(/\r?\n/)[0] || '';
+  const delimiter =
+    (firstLine.match(/;/g)?.length || 0) >= (firstLine.match(/,/g)?.length || 0) ? ';' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < clean.length; i += 1) {
+    const char = clean[i];
+    if (quoted) {
+      if (char === '"') {
+        if (clean[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (char === '"') {
+      quoted = true;
+    } else if (char === delimiter) {
+      row.push(field);
+      field = '';
+    } else if (char === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (char !== '\r') {
+      field += char;
+    }
+  }
+  if (field || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+}
+
+const CSV_ALIASES: Record<string, string[]> = {
+  name: ['имя', 'name', 'клиент', 'фио', 'имя клиента'],
+  phone: ['телефон', 'phone', 'номер', 'тел', 'мобильный', 'номер телефона'],
+  birth_date: ['день рождения', 'дата рождения', 'birthday', 'birth_date', 'др'],
+  notes: ['заметки', 'notes', 'комментарий', 'примечание'],
+};
+
+/** «12.04.1992» и «12/04/1992» приводим к «1992-04-12». */
+function parseBirthDate(raw: string): string | null {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const dotted = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(value);
+  if (dotted) {
+    const [, d, m, y] = dotted;
+    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  return null;
+}
+
+app.post('/api/import/clients', requireAuth, (req, res) => {
+  const csv = String(req.body?.csv || '');
+  if (csv.trim().length < 3) {
+    res.status(422).json({ detail: 'Пустой файл: вставьте строки из таблицы' });
+    return;
+  }
+  const rows = parseCsv(csv);
+  if (rows.length === 0) {
+    res.status(422).json({ detail: 'Не удалось разобрать ни одной строки' });
+    return;
+  }
+
+  // Ищем шапку: если в первой строке есть знакомые названия колонок — используем её.
+  const headerCells = rows[0].map((cell) => cell.trim().toLowerCase());
+  const columnIndex: Record<string, number> = {};
+  for (const [key, aliases] of Object.entries(CSV_ALIASES)) {
+    const index = headerCells.findIndex((cell) => aliases.includes(cell));
+    if (index >= 0) columnIndex[key] = index;
+  }
+  const hasHeader = Object.keys(columnIndex).length > 0;
+  if (!hasHeader) {
+    columnIndex.name = 0;
+    columnIndex.phone = 1;
+    columnIndex.birth_date = 2;
+    columnIndex.notes = 3;
+  }
+  const dataRows = hasHeader ? rows.slice(1) : rows;
+
+  const existingPhones = new Set(store.clients.map((c) => normalizePhone(c.phone)).filter(Boolean));
+  let created = 0;
+  let duplicates = 0;
+  const invalid: string[] = [];
+  const nowIso = new Date().toISOString();
+
+  for (const row of dataRows) {
+    const name = String(row[columnIndex.name] ?? '').trim().slice(0, 120);
+    const phone = normalizePhone(String(row[columnIndex.phone] ?? ''));
+    if (name.length < 2 || phone.length < 10) {
+      invalid.push((name || phone || 'строка без имени').slice(0, 60));
+      continue;
+    }
+    if (existingPhones.has(phone)) {
+      duplicates += 1;
+      continue;
+    }
+    existingPhones.add(phone);
+    store.clients.push({
+      id: store.nextId.client++,
+      name,
+      phone,
+      birth_date: parseBirthDate(String(row[columnIndex.birth_date] ?? '')),
+      notes: String(row[columnIndex.notes] ?? '').trim().slice(0, 1000),
+      telegram_chat_id: null,
+      tg_token: crypto.randomBytes(12).toString('hex'),
+      created_at: nowIso,
+    });
+    created += 1;
+  }
+
+  if (created > 0) saveStore(store);
+  res.json({
+    created,
+    duplicates,
+    invalid: invalid.length,
+    invalid_samples: invalid.slice(0, 5),
+    total: dataRows.length,
+  });
+});
+
+// ---------------- Восстановление из снимка базы ----------------
+/** Аккуратно приводим записи из чужого файла к внутреннему формату. */
+interface PreparedRestore {
+  clients: ClientRecord[];
+  services: ServiceRecord[];
+  appointments: AppointmentRecord[];
+  expenses: ExpenseRecord[];
+  timeBlocks: TimeBlockRecord[];
+  settings: SettingsMap;
+  nextId: StoreData['nextId'];
+  counts: Record<string, number>;
+}
+
+function prepareRestore(raw: unknown): PreparedRestore | string {
+  const payload = (raw ?? {}) as Record<string, unknown>;
+  const data = ((payload.data ?? payload) ?? {}) as Record<string, unknown>;
+  const clientsRaw = Array.isArray(data.clients) ? data.clients : null;
+  const servicesRaw = Array.isArray(data.services) ? data.services : null;
+  const apptsRaw = Array.isArray(data.appointments) ? data.appointments : null;
+  if (!clientsRaw || !servicesRaw || !apptsRaw) {
+    return 'В файле нет полей clients, services и appointments — это не снимок CRM';
+  }
+  if (clientsRaw.length + servicesRaw.length + apptsRaw.length === 0) {
+    return 'Снимок пустой: восстанавливать нечего';
+  }
+
+  const nowIso = new Date().toISOString();
+  const clients: ClientRecord[] = clientsRaw
+    .map((item) => item as Record<string, unknown>)
+    .filter((c) => Number.isFinite(Number(c.id)))
+    .map((c) => ({
+      id: Number(c.id),
+      name: String(c.name ?? '').slice(0, 120) || 'Без имени',
+      phone: normalizePhone(String(c.phone ?? '')),
+      birth_date: c.birth_date ? String(c.birth_date).slice(0, 10) : null,
+      notes: String(c.notes ?? '').slice(0, 2000),
+      telegram_chat_id: c.telegram_chat_id ? String(c.telegram_chat_id) : null,
+      tg_token: String(c.tg_token ?? '') || crypto.randomBytes(12).toString('hex'),
+      created_at: String(c.created_at ?? nowIso),
+    }));
+
+  const services: ServiceRecord[] = servicesRaw
+    .map((item) => item as Record<string, unknown>)
+    .filter((sv) => Number.isFinite(Number(sv.id)))
+    .map((sv) => ({
+      id: Number(sv.id),
+      name: String(sv.name ?? '').slice(0, 120) || 'Услуга',
+      duration_min: Math.max(5, Number(sv.duration_min) || 60),
+      price: Math.max(0, Number(sv.price) || 0),
+      color: String(sv.color ?? '') || '#e11d48',
+      is_active: sv.is_active !== false,
+    }));
+
+  const statuses: ApptStatus[] = ['confirmed', 'completed', 'cancelled', 'no_show'];
+  const appointments: AppointmentRecord[] = apptsRaw
+    .map((item) => item as Record<string, unknown>)
+    .filter((a) => Number.isFinite(Number(a.id)) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(a.start_at ?? '')))
+    .map((a) => ({
+      id: Number(a.id),
+      client_id: Number(a.client_id) || 0,
+      service_id: Number(a.service_id) || 0,
+      start_at: String(a.start_at).slice(0, 16),
+      end_at: String(a.end_at ?? a.start_at).slice(0, 16),
+      status: statuses.includes(a.status as ApptStatus) ? (a.status as ApptStatus) : 'confirmed',
+      price: Math.max(0, Number(a.price) || 0),
+      comment: String(a.comment ?? '').slice(0, 2000),
+      source: a.source === 'online' ? 'online' : 'owner',
+      client_confirmed:
+        a.client_confirmed === true ? true : a.client_confirmed === false ? false : null,
+    }));
+
+  const expenses: ExpenseRecord[] = (Array.isArray(data.expenses) ? data.expenses : [])
+    .map((item) => item as Record<string, unknown>)
+    .filter((e) => /^\d{4}-\d{2}-\d{2}/.test(String(e.date ?? '')))
+    .map((e) => ({
+      id: Number(e.id) || 0,
+      date: String(e.date).slice(0, 10),
+      category: String(e.category ?? 'Прочее').slice(0, 80),
+      amount: Math.max(0, Number(e.amount) || 0),
+      comment: String(e.comment ?? '').slice(0, 2000),
+    }));
+
+  const timeBlocks: TimeBlockRecord[] = (Array.isArray(data.timeBlocks) ? data.timeBlocks : [])
+    .map((item) => item as Record<string, unknown>)
+    .filter((b) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(b.start_at ?? '')))
+    .map((b) => ({
+      id: Number(b.id) || 0,
+      start_at: String(b.start_at).slice(0, 16),
+      end_at: String(b.end_at ?? b.start_at).slice(0, 16),
+      comment: String(b.comment ?? '').slice(0, 500),
+    }));
+
+  const settingsRaw = (data.settings ?? {}) as Record<string, unknown>;
+  const settings: SettingsMap = { ...store.settings };
+  for (const key of Object.keys(settings) as Array<keyof SettingsMap>) {
+    const value = settingsRaw[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      settings[key] = String(value) as never;
+    }
+  }
+
+  const expensesWithIds = expenses.map((e, i) => ({ ...e, id: e.id || i + 1 }));
+  const blocksWithIds = timeBlocks.map((b, i) => ({ ...b, id: b.id || i + 1 }));
+
+  return {
+    clients,
+    services,
+    appointments,
+    expenses: expensesWithIds,
+    timeBlocks: blocksWithIds,
+    settings,
+    // Идентификаторы не должны пересечься с восстановленными.
+    nextId: {
+      user: Math.max(1, ...store.users.map((u) => u.id)) + 1,
+      client: Math.max(0, ...clients.map((c) => c.id)) + 1,
+      service: Math.max(0, ...services.map((sv) => sv.id)) + 1,
+      appointment: Math.max(0, ...appointments.map((a) => a.id)) + 1,
+      expense: Math.max(0, ...expensesWithIds.map((e) => e.id)) + 1,
+      timeBlock: Math.max(0, ...blocksWithIds.map((b) => b.id)) + 1,
+    },
+    counts: {
+      clients: clients.length,
+      services: services.length,
+      appointments: appointments.length,
+      expenses: expensesWithIds.length,
+    },
+  };
+}
+
+app.post('/api/backup/restore', requireAuth, (req, res) => {
+  // Сначала проверяем файл, и только потом трогаем данные: битый снимок
+  // не должен ни менять базу, ни плодить страховочные копии.
+  const prepared = prepareRestore(req.body?.snapshot ?? req.body);
+  if (typeof prepared === 'string') {
+    res.status(422).json({ detail: prepared });
+    return;
+  }
+
+  // Страховка: перед заменой данных сохраняем текущий файл рядом.
+  let safety: string | null = null;
+  if (fs.existsSync(DATA_FILE)) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    safety = `nail-crm-before-restore-${stamp}.json`;
+    try {
+      fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, safety));
+    } catch (err: unknown) {
+      console.error('Не удалось сохранить страховочную копию:', err instanceof Error ? err.message : err);
+      safety = null;
+    }
+  }
+
+  store.clients = prepared.clients;
+  store.services = prepared.services;
+  store.appointments = prepared.appointments;
+  store.expenses = prepared.expenses;
+  store.timeBlocks = prepared.timeBlocks;
+  store.settings = prepared.settings;
+  store.nextId = prepared.nextId;
+  saveStore(store);
+
+  res.json({ ok: true, counts: prepared.counts, safety_copy: safety });
 });
 
 // ---------------- Project Export ZIP ----------------
