@@ -4,9 +4,11 @@ import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { api, setToken } from '../lib/api';
 import { useToast } from '../components/UI';
 import { ThemeSwitch } from '../components/ThemeSwitch';
-import cover480 from '../assets/images/salon-cover-480.webp';
-import cover768 from '../assets/images/salon-cover-768.webp';
-import cover1024 from '../assets/images/salon-cover-1024.webp';
+import scenePortrait480 from '../assets/images/salon-scene-portrait-480.webp';
+import scenePortrait640 from '../assets/images/salon-scene-portrait-640.webp';
+import scene640 from '../assets/images/salon-scene-640.webp';
+import scene1280 from '../assets/images/salon-scene-1280.webp';
+import scene1920 from '../assets/images/salon-scene-1920.webp';
 
 /**
  * Экран входа — «обложка» студии, а не форма в рамке.
@@ -56,21 +58,30 @@ export default function LoginPage() {
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#150a13] text-white">
       {/* Обложка: фотография и два мягких затемнения — снизу для мобильных, слева для десктопа */}
-      <img
-        src={cover1024}
-        srcSet={`${cover480} 480w, ${cover768} 768w, ${cover1024} 1024w`}
-        sizes="100vw"
-        alt=""
-        aria-hidden="true"
-        fetchPriority="high"
-        decoding="async"
-        width={1024}
-        height={1536}
-        className="absolute inset-0 h-full w-full object-cover object-[62%_38%] sm:object-[60%_45%] lg:object-center"
-      />
+      <picture>
+        {/* На телефоне горизонтальное фото обрезается в полосу — отдаём вертикальный кроп,
+            где видно мастера за работой, а не затылок клиентки. */}
+        <source
+          media="(max-width: 1023px)"
+          srcSet={`${scenePortrait480} 480w, ${scenePortrait640} 640w`}
+          sizes="100vw"
+        />
+        <img
+          src={scene1920}
+          srcSet={`${scene640} 640w, ${scene1280} 1280w, ${scene1920} 1920w`}
+          sizes="100vw"
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+          decoding="async"
+          width={1920}
+          height={1081}
+          className="absolute inset-0 h-full w-full object-cover object-[45%_30%] lg:object-center"
+        />
+      </picture>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,10,19,0.55)_0%,rgba(21,10,19,0.72)_38%,rgba(21,10,19,0.94)_100%)] lg:bg-[linear-gradient(90deg,rgba(21,10,19,0.94)_0%,rgba(21,10,19,0.74)_38%,rgba(21,10,19,0.28)_70%,rgba(21,10,19,0.45)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,10,19,0.35)_0%,rgba(21,10,19,0.62)_42%,rgba(21,10,19,0.93)_100%)] lg:bg-[linear-gradient(90deg,rgba(21,10,19,0.95)_0%,rgba(21,10,19,0.9)_18%,rgba(21,10,19,0.68)_36%,rgba(21,10,19,0.26)_56%,rgba(21,10,19,0.05)_80%,rgba(21,10,19,0.32)_100%)]"
       />
       {/* Тонкая «плёночная» зернистость: убирает бандинг на градиенте */}
       <div
@@ -84,22 +95,25 @@ export default function LoginPage() {
 
       <ThemeSwitch variant="cover" />
 
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1500px] flex-col justify-center gap-7 px-5 pb-10 pt-16 sm:gap-9 sm:px-8 sm:pb-12 sm:pt-20 lg:grid lg:grid-cols-[1.15fr_minmax(380px,440px)] lg:items-center lg:gap-16 lg:px-16 lg:py-16">
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1500px] flex-col justify-center gap-7 px-5 pb-10 pt-16 sm:gap-9 sm:px-8 sm:pb-12 sm:pt-20 lg:grid lg:grid-cols-[1fr_minmax(320px,360px)] lg:items-center lg:gap-10 lg:px-14 lg:py-14">
         {/* Левая часть: имя студии, слоган, направления */}
-        <div className="max-w-xl">
+        <div
+          className="max-w-[32rem]"
+          style={{ textShadow: '0 1px 26px rgba(14,6,13,0.8), 0 1px 3px rgba(14,6,13,0.55)' }}
+        >
           <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.42em] text-white/55">
             <span className="h-px w-8 bg-white/35" aria-hidden="true" />
             CRM-кабинет мастера
           </div>
 
-          <h1 className="mt-4 font-display text-[clamp(2.1rem,8.4vw,4.6rem)] sm:mt-5 font-semibold leading-[0.94] tracking-[-0.01em] text-white">
+          <h1 className="mt-4 font-display text-[clamp(1.9rem,6.1vw,3.4rem)] sm:mt-5 font-semibold leading-[0.94] tracking-[-0.01em] text-white">
             {salonName}
             <span className="mt-2 block font-display text-[clamp(1.15rem,4vw,2.1rem)] font-normal italic text-white/65">
               салон, который помнит всё
             </span>
           </h1>
 
-          <p className="mt-4 max-w-md text-[13px] leading-relaxed text-white/60 sm:mt-6 sm:text-sm sm:text-white/65">
+          <p className="mt-4 max-w-[22rem] text-[13px] leading-relaxed text-white/75 sm:mt-5 sm:text-sm">
             Расписание, база клиентов и финансы — в одном спокойном пространстве. Клиенты
             записываются сами: по ссылке, из соцсетей или по QR-коду на стойке.
           </p>
@@ -120,21 +134,18 @@ export default function LoginPage() {
 
         {/* Правая часть: стеклянная карточка входа */}
         <div className="w-full">
-          <div className="rounded-[24px] border border-white/15 bg-white/[0.07] p-5 sm:rounded-[26px] sm:p-8 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] ring-1 ring-inset ring-white/5 backdrop-blur-2xl backdrop-saturate-150 sm:p-8">
-            <div className="mb-5 sm:mb-6">
-              <h2 className="font-display text-2xl font-semibold text-white">Вход в кабинет</h2>
-              <p className="mt-1.5 text-xs text-white/50">
-                Логин и пароль мастера или администратора
-              </p>
+          <div className="rounded-[24px] border border-white/15 bg-white/[0.07] p-5 sm:rounded-[26px] sm:p-8 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] ring-1 ring-inset ring-white/5 backdrop-blur-[26px] backdrop-saturate-150 sm:p-8">
+            <div className="mb-4">
+              <h2 className="font-display text-xl font-semibold text-white">Вход в кабинет</h2>
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-3">
               <label className="block">
-                <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">
+                <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.22em] text-white/45">
                   Логин
                 </span>
                 <input
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-white/45 focus:bg-white/[0.1]"
+                  className="w-full rounded-lg border border-white/15 bg-white/[0.07] px-3 py-2.5 text-[13px] text-white outline-none transition-colors placeholder:text-white/30 focus:border-white/45 focus:bg-white/[0.1]"
                   value={login}
                   onChange={(e) => setLogin(e.target.value)}
                   autoFocus
@@ -144,12 +155,12 @@ export default function LoginPage() {
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">
+                <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.22em] text-white/45">
                   Пароль
                 </span>
                 <span className="relative block">
                   <input
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 pr-12 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-white/45 focus:bg-white/[0.1]"
+                    className="w-full rounded-lg border border-white/15 bg-white/[0.07] px-3 py-2.5 pr-11 text-[13px] text-white outline-none transition-colors placeholder:text-white/30 focus:border-white/45 focus:bg-white/[0.1]"
                     type={showPw ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -171,7 +182,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={busy || !login || !password}
-                className="brand-gradient group mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)] transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                className="brand-gradient group mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-3 text-[13px] font-semibold text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)] transition-transform duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
               >
                 {busy ? 'Входим…' : 'Войти в кабинет'}
                 {!busy && (
@@ -181,8 +192,8 @@ export default function LoginPage() {
             </form>
 
             {config?.demo && (
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                <span className="text-[11px] leading-relaxed text-white/45">
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                <span className="text-[10px] leading-relaxed text-white/45">
                   Демо-доступ
                   <span className="ml-1.5 whitespace-nowrap font-mono-num text-white/75">
                     admin&nbsp;/&nbsp;admin123
@@ -191,7 +202,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={fillDemo}
-                  className="cursor-pointer rounded-lg border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-white/70 transition-colors hover:border-white/35 hover:text-white"
+                  className="shrink-0 cursor-pointer rounded-md border border-white/15 px-2 py-1 text-[10px] font-semibold text-white/70 transition-colors hover:border-white/35 hover:text-white"
                 >
                   Подставить
                 </button>
@@ -201,7 +212,7 @@ export default function LoginPage() {
 
           <Link
             to="/book"
-            className="mt-4 flex items-center justify-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white/80"
+            className="mt-3 flex items-center justify-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/55 transition-colors hover:text-white"
           >
             Онлайн-запись для клиентов
             <ArrowRight className="h-3 w-3" />
