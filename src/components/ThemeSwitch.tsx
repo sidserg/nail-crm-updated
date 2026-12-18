@@ -10,12 +10,12 @@ import { THEMES, useTheme } from '../context/ThemeContext';
 export function ThemeSwitch({
   variant = 'sidebar',
 }: {
-  variant?: 'sidebar' | 'compact' | 'floating';
+  variant?: 'sidebar' | 'compact' | 'floating' | 'cover';
 }) {
   const { theme, setTheme } = useTheme();
   const next = theme === 'velvet' ? 'atelier' : 'velvet';
 
-  if (variant === 'compact' || variant === 'floating') {
+  if (variant === 'compact' || variant === 'floating' || variant === 'cover') {
     const label = `Тема «${theme === 'velvet' ? 'Velvet' : 'Atelier'}». Переключить на «${
       next === 'velvet' ? 'Velvet' : 'Atelier'
     }»`;
@@ -28,7 +28,9 @@ export function ThemeSwitch({
         className={
           variant === 'compact'
             ? 'p-2 rounded-lg transition-colors cursor-pointer text-ink-muted hover:text-accent hover:bg-accent-soft'
-            : 'fixed bottom-4 right-4 z-40 w-11 h-11 grid place-items-center rounded-full bg-surface border border-line-strong shadow-lg text-accent hover:bg-accent-soft transition-colors cursor-pointer'
+            : variant === 'cover'
+              ? 'fixed top-5 right-5 sm:top-6 sm:right-6 z-40 w-10 h-10 grid place-items-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20 transition-colors cursor-pointer'
+              : 'fixed bottom-4 right-4 z-40 w-11 h-11 grid place-items-center rounded-full bg-surface border border-line-strong shadow-lg text-accent hover:bg-accent-soft transition-colors cursor-pointer'
         }
       >
         <Palette className="w-4 h-4" />
