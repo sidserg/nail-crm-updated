@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarPlus, ChevronLeft, ChevronRight, Globe, Lock, Plus, CheckCircle2, Clock, ArrowLeft } from 'lucide-react';
 import { api } from '../lib/api';
@@ -642,6 +642,7 @@ export default function CalendarPage() {
   });
 
   const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStartStr, i)), [weekStartStr]);
+  const weekScrollRef = useRef<HTMLDivElement | null>(null);
   const weekEndStr = addDays(weekStartStr, 6);
 
   const [appts, setAppts] = useState<AppointmentItem[] | null>(null);
@@ -735,9 +736,11 @@ export default function CalendarPage() {
 
   const visibleAppts = (appts || []).filter((a) => showCancelled || a.status !== 'cancelled');
 
-  // На мобильном метрики относятся к выбранному дню, на десктопе — к неделе/дню целиком
-  const metricsView = isMobile ? 'day' : viewMode;
-  const metricSource = isMobile
+  // Пока открыт недельный вид — метрики за неделю на любой ширине экрана;
+  // за конкретный день — только когда открыт день.
+  const metricsView = viewMode;
+  const dayOnly = isMobile && viewMode === 'day';
+  const metricSource = dayOnly
     ? (appts || []).filter((a) => dtToDate(a.start_at) === dayStr)
     : appts || [];
   const metricActive = metricSource.filter((a) => a.status === 'confirmed' || a.status === 'completed');
@@ -749,10 +752,24 @@ export default function CalendarPage() {
     100,
     Math.round(
       (metricActive.reduce((sum, a) => sum + (dtToMin(a.end_at) - dtToMin(a.start_at)), 0) /
-        (isMobile ? Math.max(1, endMin - startMin) : totalWorkMin)) *
+        (dayOnly ? Math.max(1, endMin - startMin) : totalWorkMin)) *
         100,
     ),
   );
+
+  // На телефоне неделя шире экрана — сразу показываем колонку «сегодня», а не понедельник.
+  useEffect(() => {
+    const el = weekScrollRef.current;
+    if (!el || viewMode !== 'week') return;
+    if (el.scrollWidth <= el.clientWidth + 4) {
+      el.scrollLeft = 0;
+      return;
+    }
+    const todayBtn = el.querySelector('[data-today="1"]') as HTMLElement | null;
+    if (!todayBtn) return;
+    const target = todayBtn.offsetLeft - (el.clientWidth - todayBtn.offsetWidth) / 2;
+    el.scrollLeft = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
+  }, [weekDays, viewMode, liveClock.dateStr, appts]);
 
   const prevWeek = () => setWeekStartStr(addDays(weekStartStr, -7));
   const nextWeek = () => setWeekStartStr(addDays(weekStartStr, 7));
@@ -801,7 +818,7 @@ export default function CalendarPage() {
             </button>
           )}
           <div>
-            {viewMode === 'week' && !isMobile ? (
+            {viewMode === 'week' ? (
               <>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">
                   {weekDays[0].slice(8, 10)} {['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(weekDays[0].slice(5,7))-1]} — {weekDays[6].slice(8, 10)} {['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(weekDays[6].slice(5,7))-1]} {weekDays[6].slice(0, 4)}
@@ -836,7 +853,7 @@ export default function CalendarPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {viewMode === 'week' && !isMobile ? (
+          {viewMode === 'week' ? (
             <>
               <button
                 type="button"
@@ -943,8 +960,8 @@ export default function CalendarPage() {
         ) : (
           <SkeletonCalendar />
         )
-      ) : isMobile ? (
-        // ===== МОБИЛЬНЫЙ СПИСОК ДНЯ =====
+      ) : isMobile && viewMode === 'day' ? (
+        // ===== СПИСОК ДНЯ (открывается по нажатию на число) =====
         <MobileAgenda
           days={weekDays}
           selectedDay={dayStr}
@@ -959,8 +976,16 @@ export default function CalendarPage() {
       ) : viewMode === 'week' ? (
         // ===== НЕДЕЛЬНЫЙ ВИД =====
         <div className="rounded-3xl bg-surface border border-line shadow-sm overflow-hidden flex flex-col ">
-          <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] border-b border-line w-full">
-            <div className="border-r border-line bg-accent-soft"></div>
+          {/* На узком экране колонки не влезают целиком: сетка прокручивается по горизонтали,
+              но остаётся неделей — дни сверху, время слева. */}
+          <div
+            className="overflow-auto overscroll-contain"
+            ref={weekScrollRef}
+            style={{ maxHeight: "calc(100vh - 320px)" }}
+          >
+          <div className="min-w-[620px] sm:min-w-0">
+          <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] border-b border-line w-full sticky top-0 z-40">
+            <div className="border-r border-line bg-accent-soft sticky left-0 z-50"></div>
             {weekDays.map((d, i) => {
               const isToday = d === liveClock.dateStr;
               const dayIdx = weekdayIdx(d);
@@ -970,6 +995,7 @@ export default function CalendarPage() {
                   key={i}
                   type="button"
                   onClick={() => openDay(d)}
+                  data-today={isToday ? '1' : undefined}
                   className={`p-2 sm:p-3 text-center border-r border-line last:border-r-0 transition-colors hover:bg-accent-soft-2 cursor-pointer ${isToday ? 'bg-accent-soft' : 'bg-surface-2'}`}
                   title={`Открыть день ${ruDate(d, { withYear: true })}`}
                 >
@@ -991,7 +1017,6 @@ export default function CalendarPage() {
             })}
           </div>
 
-          <div className="overflow-y-auto overflow-x-hidden relative w-full" style={{ maxHeight: "calc(100vh - 340px)" }}>
             <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] relative w-full">
               {/* Time Column */}
               <div className="border-r border-line relative bg-surface sticky left-0 z-30">
@@ -1104,6 +1129,7 @@ export default function CalendarPage() {
                 );
               })}
             </div>
+          </div>
           </div>
         </div>
       ) : (
