@@ -203,6 +203,41 @@ export function setCacheTTL(ms: number): void {
   // Not implemented globally - use per-request if needed
 }
 
+/* ============ File Download ============ */
+/** Скачивает файл с сервера с токеном авторизации (обычная ссылка токен не передаст). */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const token = getToken();
+  const res = await fetch('/api' + path, {
+    headers: token ? { Authorization: 'Bearer ' + token } : {},
+  });
+  if (!res.ok) {
+    let detail = `Ошибка ${res.status}`;
+    try {
+      const data = (await res.json()) as { detail?: string };
+      if (typeof data?.detail === 'string') detail = data.detail;
+    } catch {
+      // тело не JSON — оставляем код ошибки
+    }
+    throw new ApiError(detail, res.status);
+  }
+
+  const disposition = res.headers.get('content-disposition') || '';
+  const match =
+    /filename\*=UTF-8''([^;]+)/i.exec(disposition) || /filename="?([^";]+)"?/i.exec(disposition);
+  const filename = match ? decodeURIComponent(match[1]) : fallbackName;
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 /* ============ Copy Text Utility ============ */
 export async function copyText(text: string): Promise<boolean> {
   try {

@@ -613,8 +613,24 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  if (IS_PROD) {
+    // Только в продакшене: dev-превью открывается в iframe платформы,
+    // а HSTS на http-локалке браузер запомнил бы надолго.
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   next();
 });
+if (IS_PROD) {
+  // CSP должна стоять до маршрутов: иначе /api/* успевают ответить без неё.
+  const distDir = path.resolve(process.cwd(), 'dist');
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Content-Security-Policy', contentSecurityPolicy(distDir));
+    next();
+  });
+}
 app.use(express.json({ limit: '1mb' }));
 
 // Token Bucket Rate Limiter - smoother handling of burst traffic
@@ -699,20 +715,138 @@ app.get('/api/health', (_req, res) => {
     ok: dataWritable,
     data: dataWritable ? 'ok' : 'read-only',
     dataDir: DATA_DIR,
+    counts: {
+      clients: store.clients.length,
+      appointments: store.appointments.length,
+      services: store.services.length,
+    },
     uptime: Math.round(process.uptime()),
     version: process.env.APP_VERSION || 'dev',
   });
 });
 
+// ---------------- Защита входа от перебора ----------------
+// Простой счётчик неудачных попыток: ключ = IP + логин. Успешный вход сбрасывает
+// счётчик, окно — 10 минут. Без этого форму входа можно перебирать скриптом.
+const LOGIN_MAX_FAILS = Math.max(3, Number(process.env.LOGIN_MAX_FAILS || 8) || 8);
+const LOGIN_WINDOW_MS =
+  Math.max(1, Number(process.env.LOGIN_WINDOW_MINUTES || 10) || 10) * 60 * 1000;
+
+interface LoginFail {
+  count: number;
+  until: number;
+}
+const loginFails = new Map<string, LoginFail>();
+
+function loginKey(req: Request, login: string): string {
+  return `${req.ip || 'unknown'}|${login.toLowerCase()}`;
+}
+
+function loginLockRemaining(key: string): number {
+  const bucket = loginFails.get(key);
+  if (!bucket) return 0;
+  if (bucket.count < LOGIN_MAX_FAILS) return 0;
+  return Math.max(0, bucket.until - Date.now());
+}
+
+function registerLoginFail(key: string): void {
+  const now = Date.now();
+  const bucket = loginFails.get(key);
+  if (!bucket || bucket.until < now) {
+    loginFails.set(key, { count: 1, until: now + LOGIN_WINDOW_MS });
+    return;
+  }
+  bucket.count += 1;
+  bucket.until = now + LOGIN_WINDOW_MS;
+}
+
+// Чистим устаревшие записи, чтобы Map не рос бесконечно.
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of loginFails) {
+    if (bucket.until < now) loginFails.delete(key);
+  }
+}, LOGIN_WINDOW_MS).unref();
+
+// ---------------- Экспорт данных ----------------
+const STATUS_RU: Record<ApptStatus, string> = {
+  confirmed: 'Подтверждена',
+  completed: 'Выполнена',
+  cancelled: 'Отменена',
+  no_show: 'Не пришла',
+};
+
+/** CSV для Excel: BOM (иначе кириллица ломается), точка с запятой как разделитель. */
+function csvCell(value: unknown): string {
+  const text = value === null || value === undefined ? '' : String(value);
+  return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function sendCsv(
+  res: Response,
+  filename: string,
+  header: string[],
+  rows: Array<Array<unknown>>,
+): void {
+  const body =
+    '\uFEFF' +
+    [header, ...rows].map((row) => row.map(csvCell).join(';')).join('\r\n') +
+    '\r\n';
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(body);
+}
+
+function clientStats(clientId: number) {
+  const own = store.appointments.filter(
+    (a) => a.client_id === clientId && a.status !== 'cancelled',
+  );
+  const completed = own.filter((a) => a.status === 'completed');
+  const last = own
+    .map((a) => a.start_at.slice(0, 10))
+    .sort()
+    .pop();
+  return {
+    visits: completed.length,
+    spent: completed.reduce((sum, a) => sum + a.price, 0),
+    lastVisit: last || '',
+  };
+}
+
+function backupDir(): string {
+  return path.join(DATA_DIR, 'backups');
+}
+
 // ---------------- Auth ----------------
 app.post('/api/auth/login', (req, res) => {
   const login = String(req.body?.login || '').trim();
   const password = String(req.body?.password || '');
-  const user = store.users.find((u) => u.login === login);
-  if (!user || !verifyPassword(password, user.passwordHash)) {
-    res.status(401).json({ detail: 'Неверный логин или пароль' });
+  const key = loginKey(req, login);
+
+  const lockedMs = loginLockRemaining(key);
+  if (lockedMs > 0) {
+    const minutes = Math.max(1, Math.ceil(lockedMs / 60000));
+    res.setHeader('Retry-After', String(Math.ceil(lockedMs / 1000)));
+    res.status(429).json({
+      detail: `Слишком много неудачных попыток входа. Повторите через ${minutes} мин.`,
+    });
     return;
   }
+
+  const user = store.users.find((u) => u.login === login);
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    registerLoginFail(key);
+    const left = LOGIN_MAX_FAILS - (loginFails.get(key)?.count || 0);
+    res.status(401).json({
+      detail:
+        left > 0 && left <= 3
+          ? `Неверный логин или пароль. Осталось попыток: ${left}`
+          : 'Неверный логин или пароль',
+    });
+    return;
+  }
+  loginFails.delete(key);
   res.json({ token: createToken(user.id), login: user.login });
 });
 
@@ -722,7 +856,13 @@ app.get('/api/auth/me', requireAuth, (req: AuthRequest, res) => {
     res.status(401).json({ detail: 'Пользователь не найден' });
     return;
   }
-  res.json({ id: user.id, login: user.login, theme: user.theme || 'velvet' });
+  res.json({
+    id: user.id,
+    login: user.login,
+    theme: user.theme || 'velvet',
+    // Подсказка интерфейсу: демо-пароль admin123 в проде — дыра в безопасности.
+    password_is_default: verifyPassword('admin123', user.passwordHash),
+  });
 });
 
 // Единственная настройка профиля, которая не про безопасность: оформление интерфейса.
@@ -750,8 +890,8 @@ app.post('/api/auth/change-password', requireAuth, (req: AuthRequest, res) => {
     res.status(400).json({ detail: 'Текущий пароль указан неверно' });
     return;
   }
-  if (newPw.length < 6) {
-    res.status(422).json({ detail: 'Новый пароль должен быть не короче 6 символов' });
+  if (newPw.length < 8) {
+    res.status(422).json({ detail: 'Новый пароль должен быть не короче 8 символов' });
     return;
   }
   user.passwordHash = hashPassword(newPw);
@@ -1479,6 +1619,144 @@ app.get('/api/analytics/inactive', requireAuth, (req, res) => {
   res.json(result);
 });
 
+// ---------------- Экспорт: резервные копии и CSV ----------------
+// Владелица студии должна уметь забрать свои данные в любой момент:
+// JSON-снимок всей базы и таблицы для Excel.
+
+/** Полный снимок базы — можно сохранить и позже загрузить вручную. */
+app.get('/api/backup/export', requireAuth, (_req, res) => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename*=UTF-8''${encodeURIComponent(`nail-crm-backup-${stamp}.json`)}`,
+  );
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(
+    JSON.stringify(
+      { exported_at: new Date().toISOString(), app: 'nail-crm', version: 1, data: store },
+      null,
+      2,
+    ),
+  );
+});
+
+/** Список автоматических суточных копий в DATA_DIR/backups. */
+app.get('/api/backup/list', requireAuth, (_req, res) => {
+  const dir = backupDir();
+  if (!fs.existsSync(dir)) {
+    res.json({ items: [] });
+    return;
+  }
+  const items = fs
+    .readdirSync(dir)
+    .filter((file) => /^[\w.-]+\.json$/.test(file))
+    .map((file) => {
+      const stat = fs.statSync(path.join(dir, file));
+      return { name: file, size: stat.size, created_at: stat.mtime.toISOString() };
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, 30);
+  res.json({ items });
+});
+
+/** Скачивание конкретной копии. Имя проверяем по basename — без обхода каталогов. */
+app.get('/api/backup/download/:name', requireAuth, (req, res) => {
+  const name = path.basename(String(req.params.name));
+  const file = path.join(backupDir(), name);
+  if (!/^[\w.-]+\.json$/.test(name) || !file.startsWith(backupDir() + path.sep) || !fs.existsSync(file)) {
+    res.status(404).json({ detail: 'Копия не найдена' });
+    return;
+  }
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+  );
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(fs.readFileSync(file));
+});
+
+app.get('/api/export/clients.csv', requireAuth, (_req, res) => {
+  const rows = [...store.clients]
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+    .map((client) => {
+      const stats = clientStats(client.id);
+      return [
+        client.name,
+        client.phone,
+        client.birth_date || '',
+        stats.visits,
+        stats.spent,
+        stats.lastVisit,
+        client.notes,
+      ];
+    });
+  sendCsv(
+    res,
+    'clients.csv',
+    ['Имя', 'Телефон', 'День рождения', 'Визитов', 'Потрачено, ₽', 'Последний визит', 'Заметки'],
+    rows,
+  );
+});
+
+app.get('/api/export/appointments.csv', requireAuth, (req, res) => {
+  const from = String(req.query.from || '');
+  const to = String(req.query.to || '');
+  const rows = store.appointments
+    .filter((a) => (!from || a.start_at.slice(0, 10) >= from) && (!to || a.start_at.slice(0, 10) <= to))
+    .sort((a, b) => a.start_at.localeCompare(b.start_at))
+    .map((a) => {
+      const client = store.clients.find((c) => c.id === a.client_id);
+      const service = store.services.find((sv) => sv.id === a.service_id);
+      return [
+        a.start_at.slice(0, 10),
+        a.start_at.slice(11, 16),
+        client?.name || '',
+        client?.phone || '',
+        service?.name || '',
+        service?.duration_min || '',
+        a.price,
+        STATUS_RU[a.status] || a.status,
+        a.source === 'online' ? 'Онлайн-запись' : 'Кабинет',
+        a.comment,
+      ];
+    });
+  sendCsv(
+    res,
+    from || to ? `appointments-${from || 'any'}_${to || 'any'}.csv` : 'appointments.csv',
+    [
+      'Дата',
+      'Время',
+      'Клиент',
+      'Телефон',
+      'Услуга',
+      'Длительность, мин',
+      'Цена, ₽',
+      'Статус',
+      'Источник',
+      'Комментарий',
+    ],
+    rows,
+  );
+});
+
+app.get('/api/export/expenses.csv', requireAuth, (req, res) => {
+  const from = String(req.query.from || '');
+  const to = String(req.query.to || '');
+  const rows = store.expenses
+    .filter((e) => (!from || e.date >= from) && (!to || e.date <= to))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((e) => [e.date, e.category, e.amount, e.comment]);
+  const total = store.expenses
+    .filter((e) => (!from || e.date >= from) && (!to || e.date <= to))
+    .reduce((sum, e) => sum + e.amount, 0);
+  sendCsv(res, 'expenses.csv', ['Дата', 'Статья', 'Сумма, ₽', 'Комментарий'], [
+    ...rows,
+    ['Итого', '', total, ''],
+  ]);
+});
+
 // ---------------- Project Export ZIP ----------------
 app.get('/api/download-project', (_req, res) => {
   // Служебная ручка для разработки: на сервере она отдаёт исходники кому угодно.
@@ -1510,6 +1788,37 @@ app.get('/api/download-project', (_req, res) => {
     res.status(500).json({ detail: 'Не удалось собрать архив проекта' });
   }
 });
+
+// ---------------- Security: Content-Security-Policy ----------------
+let cspCache: string | null = null;
+
+/** CSP собирается один раз: хеши инлайновых скриптов берём из собранного index.html. */
+function contentSecurityPolicy(distDir: string): string {
+  if (cspCache) return cspCache;
+  let scriptSrc = "'self'";
+  try {
+    const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+    for (const match of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+      const hash = crypto.createHash('sha256').update(match[1], 'utf8').digest('base64');
+      scriptSrc += ` 'sha256-${hash}'`;
+    }
+  } catch {
+    // Без index.html CSP соберём без хешей — хуже не станет.
+  }
+  cspCache = [
+    "default-src 'self'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+  ].join('; ');
+  return cspCache;
+}
 
 // ---------------- Vite / Static Serving ----------------
 const IMMUTABLE = /\.(js|css|woff2?|webp|png|jpe?g|svg|ico)$/i;

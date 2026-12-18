@@ -1,7 +1,18 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, ExternalLink, Lock, Save } from 'lucide-react';
-import { api, copyText } from '../lib/api';
+import {
+  AlertTriangle,
+  Copy,
+  Database,
+  Download,
+  ExternalLink,
+  FileSpreadsheet,
+  History,
+  Lock,
+  Save,
+  ShieldCheck,
+} from 'lucide-react';
+import { api, copyText, downloadFile } from '../lib/api';
 import { useSettings } from '../context/SettingsContext';
 import { BTN_PRIMARY, BTN_SECONDARY, Field, INPUT_CLS, PageHeader, useToast } from '../components/UI';
 import { WEEKDAYS } from '../lib/utils';
@@ -53,6 +64,40 @@ export default function SettingsPage() {
   const [form, setForm] = useState({ ...settings });
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ old: '', next: '', repeat: '' });
+  const [backups, setBackups] = useState<Array<{ name: string; size: number; created_at: string }>>([]);
+  const [pwIsDefault, setPwIsDefault] = useState(false);
+  const [downloading, setDownloading] = useState<string | null>(null);
+
+  const loadBackups = useCallback(async () => {
+    try {
+      const res = await api<{ items: Array<{ name: string; size: number; created_at: string }> }>(
+        '/backup/list',
+      );
+      setBackups(res.items);
+    } catch {
+      setBackups([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBackups();
+    api<{ password_is_default?: boolean }>('/auth/me')
+      .then((me) => setPwIsDefault(Boolean(me.password_is_default)))
+      .catch(() => setPwIsDefault(false));
+  }, [loadBackups]);
+
+  /** Общий обработчик скачиваний: показывает ошибку тостом, а не молча. */
+  const download = async (path: string, fallback: string, label: string) => {
+    setDownloading(path);
+    try {
+      await downloadFile(path, fallback);
+      toast(`${label} — файл сохранён`);
+    } catch (e: unknown) {
+      toast(e instanceof Error ? e.message : 'Не удалось скачать файл', 'err');
+    } finally {
+      setDownloading(null);
+    }
+  };
 
   const workDays = (form.work_days || '').split(',').filter(Boolean);
 
@@ -242,12 +287,120 @@ export default function SettingsPage() {
         </button>
       </div>
 
+      {/* Data: backup & export */}
+      <div className="card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Database className="w-4 h-4 text-accent" />
+          <h2 className="text-[15px] font-bold text-ink">Данные: резервные копии и экспорт</h2>
+        </div>
+        <p className="text-xs text-ink-soft max-w-2xl">
+          Сервер раз в сутки сохраняет копию базы рядом с файлом данных и хранит последние 7 дней.
+          Полный снимок и таблицы можно забрать в любой момент — они открываются в Excel и Google
+          Таблицах.
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BTN_SECONDARY}
+            disabled={downloading !== null}
+            onClick={() => download('/backup/export', 'nail-crm-backup.json', 'Резервная копия')}
+          >
+            <Download className="w-4 h-4" />
+            Вся база (JSON)
+          </button>
+          <button
+            type="button"
+            className={BTN_SECONDARY}
+            disabled={downloading !== null}
+            onClick={() => download('/export/clients.csv', 'clients.csv', 'Клиенты')}
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            Клиенты (CSV)
+          </button>
+          <button
+            type="button"
+            className={BTN_SECONDARY}
+            disabled={downloading !== null}
+            onClick={() => download('/export/appointments.csv', 'appointments.csv', 'Записи')}
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            Записи (CSV)
+          </button>
+          <button
+            type="button"
+            className={BTN_SECONDARY}
+            disabled={downloading !== null}
+            onClick={() => download('/export/expenses.csv', 'expenses.csv', 'Расходы')}
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            Расходы (CSV)
+          </button>
+        </div>
+
+        <div className="pt-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted mb-2">
+            <History className="w-3.5 h-3.5" />
+            Автоматические копии на сервере
+            {backups.length > 0 && <span className="font-mono-num">· {backups.length}</span>}
+          </div>
+          {backups.length === 0 ? (
+            <p className="text-xs text-ink-soft">
+              Копий пока нет — первая появится после первого изменения данных.
+            </p>
+          ) : (
+            <ul className="divide-y hairline rounded-xl border border-line overflow-hidden">
+              {backups.slice(0, 5).map((b) => (
+                <li key={b.name} className="flex items-center justify-between gap-3 px-3 py-2 bg-surface-2">
+                  <span className="text-xs font-mono-num text-ink truncate">{b.name}</span>
+                  <span className="text-[11px] text-ink-soft font-mono-num shrink-0">
+                    {new Date(b.created_at).toLocaleString('ru-RU', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                    {' · '}
+                    {Math.max(1, Math.round(b.size / 1024))} КБ
+                  </span>
+                  <button
+                    type="button"
+                    className="text-[11px] font-semibold text-accent hover:underline cursor-pointer shrink-0"
+                    disabled={downloading !== null}
+                    onClick={() =>
+                      download(`/backup/download/${encodeURIComponent(b.name)}`, b.name, 'Копия')
+                    }
+                  >
+                    Скачать
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
       {/* Password */}
       <div className="card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Lock className="w-4 h-4 text-accent" />
           <h2 className="text-[15px] font-bold text-ink">Безопасность</h2>
+          {!pwIsDefault && (
+            <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Свой пароль
+            </span>
+          )}
         </div>
+        {pwIsDefault && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-900">
+              Сейчас действует демонстрационный пароль <b>admin123</b>. Если кабинет открыт в
+              интернете, смените пароль — остальные поля формы смены пароля ниже.
+            </p>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="Текущий пароль">
             <input
@@ -280,7 +433,7 @@ export default function SettingsPage() {
         <button
           type="button"
           className={BTN_SECONDARY}
-          disabled={!pw.old || pw.next.length < 6}
+          disabled={!pw.old || pw.next.length < 8}
           onClick={changePassword}
         >
           Сменить пароль
