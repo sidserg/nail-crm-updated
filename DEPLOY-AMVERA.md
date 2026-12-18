@@ -18,6 +18,24 @@
 
 ---
 
+## Проект уже есть
+
+Панель: <https://cloud.amvera.ru/projects/applications/msk1/~/sidserg2006/nail-crm-updated>
+(регион `msk1`, логин `sidserg2006`, проект `nail-crm-updated`).
+
+Git-адрес этого проекта:
+
+```
+https://git.amvera.ru/sidserg2006/nail-crm-updated.git
+```
+
+Логин и пароль для пуша — во вкладке **«Репозиторий»** проекта (это не пароль от личного
+кабинета). Готовый скрипт: `deploy/amvera-push.sh`.
+
+Если проект привязан к GitHub-репозиторию `sidserg/nail-crm-updated`, то достаточно
+запушить изменения в его основную ветку — Amvera соберёт сама. Скрипт: `deploy/github-push.sh`
+(токен передаётся переменной `GITHUB_TOKEN`, в файле не хранится).
+
 ## Шаг 1. Создать проект в Amvera
 
 1. Зайдите на <https://cloud.amvera.ru/projects> и нажмите **«Создать проект»**.
