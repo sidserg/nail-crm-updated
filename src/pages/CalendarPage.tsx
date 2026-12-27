@@ -938,21 +938,6 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      {/* Summary Metrics — на всех экранах сверху, 2 колонки на мобильных */}
-      {appts === null ? (
-        <SkeletonStats count={4} />
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
-          <MetricsCards
-            viewMode={metricsView}
-            activeCount={isMobile ? metricActive.length : active.length}
-            plannedSum={isMobile ? metricPlannedSum : plannedSum}
-            doneSum={isMobile ? metricDoneSum : doneSum}
-            loadPct={isMobile ? metricLoadPct : loadPct}
-          />
-        </div>
-      )}
-
       {/* Calendar Grid */}
       {appts === null ? (
         isMobile ? (
@@ -1318,6 +1303,21 @@ export default function CalendarPage() {
           Показывать отменённые
         </label>
       </div>
+
+      {/* Summary Metrics — внизу страницы, чтобы не перекрывать обзор календаря; 2 колонки на мобильных */}
+      {appts === null ? (
+        <SkeletonStats count={4} />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+          <MetricsCards
+            viewMode={metricsView}
+            activeCount={isMobile ? metricActive.length : active.length}
+            plannedSum={isMobile ? metricPlannedSum : plannedSum}
+            doneSum={isMobile ? metricDoneSum : doneSum}
+            loadPct={isMobile ? metricLoadPct : loadPct}
+          />
+        </div>
+      )}
 
       {modal && (
         <BookingModal
