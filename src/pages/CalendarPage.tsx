@@ -966,7 +966,7 @@ export default function CalendarPage() {
           <div
             className="overflow-auto overscroll-contain"
             ref={weekScrollRef}
-            style={{ maxHeight: "calc(100vh - 320px)" }}
+            style={{ maxHeight: "min(calc(100vh - 80px), 580px)" }}
           >
           <div className="min-w-[620px] sm:min-w-0">
           <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] border-b border-line w-full sticky top-0 z-40">
@@ -1277,23 +1277,24 @@ export default function CalendarPage() {
       )}
 
       {/* Legend & Filter */}
-      <div className="hidden md:flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted px-1">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-accent" />
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-4 text-[10px] text-ink-muted px-1 sm:px-0 sm:py-0">
+        <div className="flex flex-col items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 flex-1 min-w-0">
+            <Clock className="w-3 h-3 text-accent" />
             Цвет блока соответствует услуге
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <span className="inline-flex items-center gap-1.5 flex-1 min-w-0">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
             Зелёный — выполнена
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-accent" />
+          <span className="inline-flex items-center gap-1.5 flex-1 min-w-0">
+            <Globe className="w-3 h-3 text-accent" />
             Онлайн-запись
           </span>
         </div>
 
-        <label className="inline-flex items-center gap-2 cursor-pointer font-medium">
+        <div className="my-3"></div>
+        <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium text-[10px]">
           <input
             type="checkbox"
             checked={showCancelled}
@@ -1304,20 +1305,23 @@ export default function CalendarPage() {
         </label>
       </div>
 
-      {/* Summary Metrics — внизу страницы, чтобы не перекрывать обзор календаря; 2 колонки на мобильных */}
-      {appts === null ? (
-        <SkeletonStats count={4} />
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
-          <MetricsCards
-            viewMode={metricsView}
-            activeCount={isMobile ? metricActive.length : active.length}
-            plannedSum={isMobile ? metricPlannedSum : plannedSum}
-            doneSum={isMobile ? metricDoneSum : doneSum}
-            loadPct={isMobile ? metricLoadPct : loadPct}
-          />
-        </div>
-      )}
+      {/* Summary Metrics — внизу страницы под календарём и легендой; на lg+ — 4 колонки, на мобильных — 2 */}
+      <section className="pt-4 border-t hairline" aria-labelledby="stats-title">
+        <h2 className="text-[15px] font-bold text-ink uppercase text-rose-700 mb-3" id="stats-title">Статистика недели</h2>
+        {appts === null ? (
+          <SkeletonStats count={4} />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <MetricsCards
+              viewMode={metricsView}
+              activeCount={isMobile ? metricActive.length : active.length}
+              plannedSum={isMobile ? metricPlannedSum : plannedSum}
+              doneSum={isMobile ? metricDoneSum : doneSum}
+              loadPct={isMobile ? metricLoadPct : loadPct}
+            />
+          </div>
+        )}
+      </section>
 
       {modal && (
         <BookingModal

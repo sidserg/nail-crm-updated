@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -25,14 +25,15 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ThemeSwitch } from './components/ThemeSwitch';
 import { SettingsContext, useSettings } from './context/SettingsContext';
 import type { SalonSettings } from './lib/utils';
-import BookPage from './pages/BookPage';
-import LoginPage from './pages/LoginPage';
-import CalendarPage from './pages/CalendarPage';
-import OverviewPage from './pages/OverviewPage';
-import ClientsPage from './pages/ClientsPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import ServicesPage from './pages/ServicesPage';
-import SettingsPage from './pages/SettingsPage';
+// Route components are loaded on demand to keep the initial bundle small.
+const BookPage = lazy(() => import('./pages/BookPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const CalendarPage = lazy(() => import('./pages/CalendarPage'));
+const OverviewPage = lazy(() => import('./pages/OverviewPage'));
+const ClientsPage = lazy(() => import('./pages/ClientsPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const ServicesPage = lazy(() => import('./pages/ServicesPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 const NAV = [
   { to: '/', label: 'Календарь', Icon: Calendar },
@@ -232,15 +233,17 @@ function PrivateRoutes() {
   return (
     <SettingsContext.Provider value={{ settings, refresh }}>
       <CrmLayout>
-        <Routes>
-          <Route path="/" element={<CalendarPage />} />
-          <Route path="/overview" element={<OverviewPage />} />
-          <Route path="/clients" element={<ClientsPage />} />
-          <Route path="/services" element={<ServicesPage />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<PageLoading />}>
+          <Routes>
+            <Route path="/" element={<CalendarPage />} />
+            <Route path="/overview" element={<OverviewPage />} />
+            <Route path="/clients" element={<ClientsPage />} />
+            <Route path="/services" element={<ServicesPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </CrmLayout>
     </SettingsContext.Provider>
   );
@@ -252,12 +255,14 @@ export default function App() {
       <ThemeProvider>
         <ToastProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/book" element={<BookPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/*" element={<PrivateRoutes />} />
-          </Routes>
-          </BrowserRouter>
+          <Suspense fallback={<PageLoading />}>
+            <Routes>
+              <Route path="/book" element={<BookPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/*" element={<PrivateRoutes />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
         </ToastProvider>
       </ThemeProvider>
     </ErrorBoundary>

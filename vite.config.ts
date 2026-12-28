@@ -33,6 +33,14 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      // Минимизация кода для production
+      minify: 'esbuild' as const,
+      esbuild: {
+        drop: ['console', 'debugger'],
+        pure: ['Math.random', 'Number.isNaN'],
+      },
+    },
     server: {
       // Dev-сервер слушает все интерфейсы и принимает запросы от preview-хостов
       // платформы (например, 3000-xxxx.e2b.app), иначе превью отдаёт 403.

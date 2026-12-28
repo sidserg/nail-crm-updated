@@ -292,7 +292,7 @@ export function StatCard({
     <div className={`card px-4 py-3.5 flex flex-col gap-1.5 relative overflow-hidden ${className}`}>
       <span className={`absolute inset-x-0 top-0 h-[2px] ${t.rule} opacity-70`} aria-hidden="true" />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
+        <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.06em] text-ink">
           {label}
         </span>
         {icon && (
@@ -300,7 +300,7 @@ export function StatCard({
         )}
       </div>
       <div className={`font-mono-num text-xl sm:text-2xl font-bold leading-none ${t.value}`}>{value}</div>
-      {hint && <div className="text-[11px] text-ink-muted truncate">{hint}</div>}
+      {hint && <div className="text-[11px] text-ink truncate">{hint}</div>}
     </div>
   );
 }

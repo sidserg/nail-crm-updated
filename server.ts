@@ -120,15 +120,106 @@ function defaultDataDir(): string {
   // пересоздаётся при каждой сборке. Если том примонтирован — используем его даже
   // без переменной окружения, иначе локальная разработка пишет в ./data.
   if (process.env.DATA_DIR) return process.env.DATA_DIR;
-  try {
-    fs.accessSync('/data', fs.constants.W_OK);
-    return '/data';
-  } catch {
-    return path.resolve(process.cwd(), 'data');
+  // Vercel: код лежит на read-only файловой системе, писать можно только в /tmp.
+  // Данные в /tmp временные (живут до перезапуска функции), но приложение работает.
+  if (process.env.VERCEL) return '/tmp/nail-crm-data';
+  // Сначала пробуем /data (Amvera persistent volume), затем ./data (локальная разработка)
+  const possibleDirs = ['/data', path.resolve(process.cwd(), 'data')];
+  for (const dir of possibleDirs) {
+    try {
+      fs.accessSync(dir, fs.constants.W_OK);
+      // Проверяем, можем ли мы записать в него тестовый файл
+      const testFile = path.join(dir, '.write-test');
+      fs.writeFileSync(testFile, 'test', 'utf8');
+      fs.unlinkSync(testFile);
+      return dir;
+    } catch {
+      // Продолжаем к следующему варианту
+    }
   }
+  // Если ничего не сработало, возвращаем ./data как последний ressort
+  return path.resolve(process.cwd(), 'data');
 }
 const DATA_DIR = defaultDataDir();
 const DATA_FILE = path.join(DATA_DIR, 'nail-crm.json');
+
+// ---------------- Хранилище в Upstash Redis ----------------
+// На Vercel файловая система у функции своя и временная: запись в /tmp пропадает,
+// когда экземпляр перезапускается, поэтому данные «то видны, то нет». Если в
+// проекте подключён Upstash Redis (Vercel Marketplace: Storage), весь стор лежит
+// одним JSON-ключом и перечитывается перед каждым /api-запросом — так все
+// экземпляры функции работают с одними и теми же данными. Без переменных
+// окружения всё работает как раньше, через файл (локальная разработка).
+const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+const REDIS_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
+const REDIS_ENABLED = Boolean(REDIS_URL && REDIS_TOKEN) && process.env.DISABLE_REDIS !== 'true';
+const REDIS_KEY = process.env.REDIS_STORE_KEY || 'nail-crm:store';
+const REDIS_TIMEOUT_MS = Math.max(500, Number(process.env.REDIS_TIMEOUT_MS || 5000) || 5000);
+
+async function redisCommand<T = unknown>(command: Array<string | number>): Promise<T> {
+  const res = await fetch(REDIS_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${REDIS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(command),
+    signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+  });
+  const payload = (await res.json().catch(() => null)) as { result?: T; error?: string } | null;
+  if (!res.ok || !payload || payload.error) {
+    throw new Error(payload?.error || `Upstash HTTP ${res.status}`);
+  }
+  return payload.result as T;
+}
+
+/** Растёт при каждом локальном изменении: защищает свежую запись от устаревшего чтения. */
+let storeRevision = 0;
+/** Писать в Redis можно только после первого успешного чтения, иначе стартовая демо-база затрёт боевую. */
+let redisHydrated = false;
+let pendingPersist: Promise<void> = Promise.resolve();
+let hydrateInFlight: Promise<void> | null = null;
+
+function persistToRedis(data: StoreData): Promise<void> {
+  if (!REDIS_ENABLED || !redisHydrated) return Promise.resolve();
+  const snapshot = JSON.stringify(data);
+  pendingPersist = pendingPersist
+    .then(() => redisCommand(['SET', REDIS_KEY, snapshot]))
+    .then(() => undefined)
+    .catch((err: unknown) => {
+      console.error('Upstash: не удалось сохранить данные:', err instanceof Error ? err.message : err);
+    });
+  return pendingPersist;
+}
+
+async function hydrateFromRedis(): Promise<void> {
+  if (!REDIS_ENABLED) return;
+  if (hydrateInFlight) return hydrateInFlight;
+  hydrateInFlight = (async () => {
+    const revisionBefore = storeRevision;
+    try {
+      const raw = await redisCommand<string | null>(['GET', REDIS_KEY]);
+      if (raw === null || raw === '') {
+        // В Redis ещё пусто: публикуем текущее состояние (демо-базу или пустую).
+        redisHydrated = true;
+        await persistToRedis(store);
+        return;
+      }
+      const parsed = JSON.parse(raw) as StoreData;
+      if (!parsed || typeof parsed !== 'object') throw new Error('пустой ответ Redis');
+      // Если во время чтения запрос успел что-то записать, его данные свежее.
+      if (storeRevision === revisionBefore) replaceStore(parsed);
+      redisHydrated = true;
+    } catch (err: unknown) {
+      console.error('Upstash: не удалось прочитать данные:', err instanceof Error ? err.message : err);
+    } finally {
+      hydrateInFlight = null;
+    }
+  })();
+  return hydrateInFlight;
+}
 const BLOCKING_STATUSES = new Set<ApptStatus>(['confirmed', 'completed']);
 const VALID_STATUSES = new Set<ApptStatus>(['confirmed', 'completed', 'cancelled', 'no_show']);
 
@@ -509,16 +600,49 @@ function backupStoreIfDue(): void {
 }
 
 function saveStore(data: StoreData): void {
-  ensureDataDir();
+  // Каждое изменение уходит в Redis, чтобы его увидели другие экземпляры функции.
+  storeRevision += 1;
+  void persistToRedis(data);
+  try {
+    ensureDataDir();
+  } catch (err) {
+    console.error('Failed to ensure data directory, aborting saveStore:', err instanceof Error ? err.message : err);
+    return;
+  }
   backupStoreIfDue();
   // Пишем во временный файл и переименовываем: обрыв процесса не оставит полусохранённый JSON.
   const tmp = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmp, DATA_FILE);
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to write data file temp:', err instanceof Error ? err.message : err);
+    return;
+  }
+  try {
+    fs.renameSync(tmp, DATA_FILE);
+  } catch (err) {
+    console.error('Failed to rename data file to final location:', err instanceof Error ? err.message : err);
+    // Попытка копирования на случай, если rename не сработает (например, разные файловые системы)
+    try {
+      fs.copyFileSync(tmp, DATA_FILE);
+      console.log('Data file copied instead of renamed');
+    } catch (copyErr) {
+      console.error('Failed to copy data file as fallback:', copyErr instanceof Error ? copyErr.message : copyErr);
+    }
+  }
 }
 
 ensureDataDir();
 const store: StoreData = loadStore();
+
+/** Заменяет содержимое общего стора данными из Redis, не меняя ссылку на объект. */
+function replaceStore(next: StoreData): void {
+  const target = store as unknown as Record<string, unknown>;
+  const source = next as unknown as Record<string, unknown>;
+  for (const key of Object.keys(target)) {
+    if (source[key] !== undefined) target[key] = source[key];
+  }
+}
 
 // ---------------- Domain Logic ----------------
 function getBusyIntervals(day: string, excludeApptId?: number): Array<[string, string]> {
@@ -635,6 +759,36 @@ if (IS_PROD) {
 }
 app.use(express.json({ limit: '1mb' }));
 
+// Перед каждым /api-запросом читаем актуальный стор из Redis, а запись в Redis
+// дожидаемся до ответа: иначе Vercel может остановить функцию раньше сохранения.
+if (REDIS_ENABLED) {
+  app.use('/api', async (_req: Request, res: Response, next: NextFunction) => {
+    await hydrateFromRedis();
+    const sendJson = res.json.bind(res) as (body?: unknown) => unknown;
+    const sendBody = res.send.bind(res) as (body?: unknown) => unknown;
+    let flushed = false;
+    const flushThenSend = (send: (body?: unknown) => unknown, body?: unknown) => {
+      if (flushed) {
+        send(body);
+        return res;
+      }
+      flushed = true;
+      // pendingPersist не отклоняется: ошибки уже логируются внутри.
+      pendingPersist.finally(() => {
+        try {
+          send(body);
+        } catch (err: unknown) {
+          console.error('Не удалось отправить ответ:', err instanceof Error ? err.message : err);
+        }
+      });
+      return res;
+    };
+    res.json = ((body?: unknown) => flushThenSend(sendJson, body)) as Response['json'];
+    res.send = ((body?: unknown) => flushThenSend(sendBody, body)) as Response['send'];
+    next();
+  });
+}
+
 // Token Bucket Rate Limiter - smoother handling of burst traffic
 interface TokenBucket {
   tokens: number;
@@ -717,6 +871,7 @@ app.get('/api/health', (_req, res) => {
     ok: dataWritable,
     data: dataWritable ? 'ok' : 'read-only',
     dataDir: DATA_DIR,
+    storage: REDIS_ENABLED ? (redisHydrated ? 'upstash' : 'upstash-pending') : 'file',
     counts: {
       clients: store.clients.length,
       appointments: store.appointments.length,

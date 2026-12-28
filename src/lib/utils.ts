@@ -83,7 +83,7 @@ export function addMinutesISO(iso: string, minutes: number): string {
 }
 
 export const money = (n?: number | null): string =>
-  (n ?? 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
+  (n ?? 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + '\u00A0₽';
 
 export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 export const WEEKDAYS_FULL = [
