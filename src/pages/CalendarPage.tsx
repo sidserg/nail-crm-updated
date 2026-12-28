@@ -966,7 +966,7 @@ export default function CalendarPage() {
           <div
             className="overflow-auto overscroll-contain"
             ref={weekScrollRef}
-            style={{ maxHeight: "min(calc(100vh - 80px), 580px)" }}
+            style={{ maxHeight: "calc(100vh - 80px)" }}
           >
           <div className="min-w-[620px] sm:min-w-0">
           <div className="grid grid-cols-[32px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] border-b border-line w-full sticky top-0 z-40">
